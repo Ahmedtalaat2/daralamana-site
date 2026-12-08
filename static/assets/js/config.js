@@ -12,9 +12,11 @@ window.SITE_CONFIG = {
   GA4_ID: "",            // Google Analytics 4   مثال: "G-XXXXXXXXXX"
   UMAMI_WEBSITE_ID: "",  // عداد الزوار (Umami) — بيتظبط من لوحة التحكم
   GOOGLE_ADS_ID: "",     // Google Ads           مثال: "AW-XXXXXXXXX"
-  GOOGLE_ADS_LEAD_LABEL: "",
-  META_PIXEL_ID: "",
+  GOOGLE_ADS_LEAD_LABEL: "",     // تحويل "طلب من الفورم"
+  GOOGLE_ADS_CONTACT_LABEL: "",  // تحويل "ضغطة واتساب أو اتصال"
+  GTM_ID: "",                    // Google Tag Manager (اختياري)  مثال: "GTM-XXXXXXX"
+  META_PIXEL_ID: "",     // Meta Pixel (فيسبوك + انستجرام)  أرقام بس
   SNAP_PIXEL_ID: "",
-  TIKTOK_PIXEL_ID: "",
-  GOOGLE_SITE_VERIFICATION: ""
+  TIKTOK_PIXEL_ID: ""
+  // كود تأكيد Google Search Console وميتا بيتحط في content.py (CONFIG) عشان يتكتب جوه الصفحة نفسها
 };

@@ -48,6 +48,7 @@
   var next = f.querySelector(".wz-next"), back = f.querySelector(".wz-back"), send = f.querySelector(".wz-send");
   var bar = f.querySelector(".wz-bar i"), num = f.querySelector(".wz-n");
   var labels = JSON.parse(f.dataset.labels);
+  var openedAt = Date.now(), sentCount = 0;
 
   // لو جاي من صفحة خدمة، نختارها تلقائياً
   var pre = new URLSearchParams(location.search).get("service");
@@ -68,7 +69,14 @@
       else if (!el.value.trim()) ok = false;
     });
     for (var n in names) if (!names[n]) ok = false;
-    var err = s.querySelector(".err"); err.hidden = ok; err.textContent = ok ? "" : f.dataset.required;
+    // رقم الجوال: أرقام بس (مع + ومسافات)، من ٨ لـ ١٥ رقم
+    var ph = s.querySelector('[name="phone"]'), phoneBad = false;
+    if (ph && ph.value.trim()) {
+      var digits = ph.value.replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/[\s\-+()]/g, "");
+      if (!/^\d{8,15}$/.test(digits)) { ok = false; phoneBad = true; }
+    }
+    var err = s.querySelector(".err"); err.hidden = ok;
+    err.textContent = ok ? "" : (phoneBad && s.querySelectorAll("[required]").length && Array.prototype.every.call(s.querySelectorAll("[required]"), function (el) { return el.type === "checkbox" ? el.checked : el.type === "radio" || el.value.trim(); }) ? f.dataset.phoneBad : f.dataset.required);
     return ok;
   }
   // اختيار الخدمة ينقلك للخطوة اللي بعدها تلقائياً (أسهل لكبار السن)
@@ -86,6 +94,10 @@
   f.addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (!valid(step)) return;
+    // حماية من السبام: خانة مخفية لازم تفضل فاضية، ووقت معقول لملء الفورم، وحد أقصى للإرسال من نفس الصفحة
+    var hp = f.querySelector('[name="website"]');
+    if ((hp && hp.value) || Date.now() - openedAt < 4000 || sentCount >= 3) return;
+    sentCount++;
     var lines = [f.dataset.intro, ""];
     ["service", "who", "area", "lang", "when", "name", "phone", "notes"].forEach(function (k) {
       var v = val(k); if (v) lines.push("• " + labels[k] + ": " + v);
@@ -93,7 +105,7 @@
     var url = "https://wa.me/" + f.dataset.wa + "?text=" + encodeURIComponent(lines.join("\n"));
     var hook = (window.SITE_CONFIG || {}).N8N_LEAD_WEBHOOK;
     var data = { source: "website", lang_site: document.documentElement.lang, page: location.pathname, sent_at: new Date().toISOString() };
-    ["service", "who", "area", "lang", "when", "name", "phone", "notes"].forEach(function (k) { data[k] = val(k); });
+    ["service", "who", "area", "lang", "when", "name", "phone", "notes"].forEach(function (k) { data[k] = String(val(k)).slice(0, 600); });
     var btn = f.querySelector(".wz-send"), label = btn.textContent;
     btn.disabled = true; btn.textContent = btn.dataset.sending || "...";
     function finish(ok) {

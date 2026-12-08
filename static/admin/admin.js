@@ -103,14 +103,24 @@
 
   /* ---------- session ---------- */
   var S = { vault: null, posts: null, dirty: false };
+  // The decrypted key lives only in this browser tab (sessionStorage) and expires after 8 hours.
+  // Closing the tab logs you out. Nothing is kept in localStorage, where other pages of the site could read it.
+  var SESSION_MS = 8 * 60 * 60 * 1000;
   function loadSession() {
-    try { var v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v && v.token) return v; } catch (e) {}
-    try { var o = JSON.parse(localStorage.getItem("sveltia-cms.user") || "null"); if (o && o.token) return { token: o.token }; } catch (e) {}  // from the old admin
+    try { localStorage.removeItem(KEY); localStorage.removeItem("sveltia-cms.user"); } catch (e) {}  // clean up old long-lived logins
+    try {
+      var v = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      if (v && v.token && v.exp && v.exp > Date.now()) return v;
+      sessionStorage.removeItem(KEY);
+    } catch (e) {}
     return null;
   }
-  function saveSession(v) { S.vault = v; try { localStorage.setItem(KEY, JSON.stringify(v)); localStorage.removeItem("sveltia-cms.user"); } catch (e) {} }
+  function saveSession(v) {
+    S.vault = v;
+    try { var x = {}; for (var k in v) x[k] = v[k]; x.exp = (v.exp && v.exp > Date.now()) ? v.exp : Date.now() + SESSION_MS; sessionStorage.setItem(KEY, JSON.stringify(x)); } catch (e) {}
+  }
   function logout(msg) {
-    try { localStorage.removeItem(KEY); localStorage.removeItem("sveltia-cms.user"); if (msg) sessionStorage.setItem("gate-msg", msg); } catch (e) {}
+    try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); localStorage.removeItem("sveltia-cms.user"); if (msg) sessionStorage.setItem("gate-msg", msg); } catch (e) {}
     S.dirty = false; location.hash = ""; location.reload();
   }
 
@@ -412,13 +422,14 @@
     if (!rows.length) { el.innerHTML = '<div class="card empty">' + (S.posts.length ? "No articles match your search." : "No articles yet. Tap \"New article\" to write your first one.") + "</div>"; return; }
     el.innerHTML = rows.map(function (p, i) {
       var img = siteUrl(p.d.image || "/assets/img/vitals.webp");
-      return '<div class="card prow"><img src="' + esc(img) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+      return '<div class="card prow"><img src="' + esc(img) + '" alt="" loading="lazy" class="pimg">' +
         '<div class="m"><b dir="' + (p.lang === "en" ? "ltr" : "rtl") + '">' + esc(p.d.title || "(No title)") + '</b><small><span class="tag">' + LANGS[p.lang] + '</span>' +
         (p.d.draft ? '<span class="tag draft">Draft</span>' : '<span class="tag live">Published</span>') + "<span>" + esc(fmtDate(p.d.date)) + "</span></small></div>" +
         '<div class="a"><a class="btn sm" href="#/edit/' + p.lang + "/" + encodeURIComponent(p.d.slug) + '">' + ic("edit") + "Edit</a>" +
         (p.d.draft ? "" : '<a class="btn sm ghost" href="' + esc(postUrl(p)) + '" target="_blank" rel="noopener">' + ic("eye") + "View</a>") +
         '<button class="btn sm danger" data-del="' + S.posts.indexOf(p) + '">' + ic("trash") + "Delete</button></div></div>";
     }).join("");
+    $$("img.pimg", el).forEach(function (im) { im.addEventListener("error", function () { im.style.visibility = "hidden"; }); });
     $$("[data-del]", el).forEach(function (b) { b.onclick = function () { deletePost(S.posts[+b.dataset.del]); }; });
   }
   function deletePost(p) {
@@ -434,10 +445,16 @@
   }
 
   /* ---------- editor: Markdown <-> HTML ---------- */
+  // only https/http/mailto/tel or site links (blocks javascript: and data: links)
+  function safeUrl(u) {
+    u = String(u || "").replace(/&amp;/g, "&").trim().toLowerCase();
+    if (/^(\/(?!\/)|#|\.\.?\/)/.test(u)) return true;
+    return /^(https?:\/\/|mailto:|tel:)/.test(u);
+  }
   function mdInline(t) {
     t = esc(t);
-    t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (_, a, s) { return '<img src="' + siteUrl(s) + '" data-src="' + s + '" alt="' + a + '">'; });
-    t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
+    t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (_, a, s) { return safeUrl(s) ? '<img src="' + esc(siteUrl(s)) + '" data-src="' + s + '" alt="' + a + '">' : ""; });
+    t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, a, h) { return safeUrl(h) ? '<a href="' + h + '">' + a + "</a>" : a; });
     t = t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
     t = t.replace(/(^|[^\w*])\*(?!\s)(.+?)\*(?![\w*])/g, function (m, pre, x) { return /\s$/.test(x) ? m : pre + "<em>" + x + "</em>"; });
     return t;
@@ -855,7 +872,8 @@
   /* ---------- navigation ---------- */
   function failView(e) {
     if (e && e.message === "401") return;
-    $("#main").innerHTML = '<div class="card empty">Can’t load your data right now. Check your internet and try again.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>';
+    $("#main").innerHTML = '<div class="card empty">Can’t load your data right now. Check your internet and try again.<br><br><button class="btn" id="retry">Try again</button></div>';
+    var rb = $("#retry"); if (rb) rb.onclick = function () { location.reload(); };
   }
   var lastHash = location.hash, skip = false;
   function route(force) {

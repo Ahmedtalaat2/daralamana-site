@@ -34,3 +34,15 @@
 python3 build.py dist
 python3 -m http.server -d dist 8000
 ```
+
+## أكواد التتبع والإعلانات
+- في `static/assets/js/config.js`: `GA4_ID` و`GOOGLE_ADS_ID` و`GOOGLE_ADS_LEAD_LABEL` (تحويل الفورم) و`GOOGLE_ADS_CONTACT_LABEL` (ضغطة واتساب/اتصال) و`GTM_ID` (اختياري) و`META_PIXEL_ID` و`SNAP_PIXEL_ID` و`TIKTOK_PIXEL_ID`. أي خانة فاضية = الأداة مش شغالة، وأي كود شكله غلط بيتجاهل.
+- الأحداث اللي بتتبعت: `whatsapp` و`call` (Contact في ميتا) و`request_click` و`form_start` و`lead` (Lead في ميتا وgenerate_lead في جوجل). مفيش أي اسم أو رقم أو بيانات صحية بتروح لأدوات القياس.
+- أكواد تأكيد الملكية (Google Search Console وBing وتأكيد الدومين في ميتا) في `content.py` جوه `CONFIG`، وبتتكتب في الصفحة وقت البناء.
+
+## الأمان
+- الموقع ثابت (HTML) من غير سيرفر أو قاعدة بيانات، فمفيش حاجة تتخترق على السيرفر.
+- لوحة التحكم: التوكن متشفّر بكلمة المرور (AES-GCM + PBKDF2)، وبعد الدخول بيتحفظ في التاب دي بس لمدة ٨ ساعات، ولما تقفل التاب بيخرج. وعليها Content-Security-Policy.
+- المقالات: الروابط والصور بتتفلتر (مفيش `javascript:`)، وأي HTML بيتكتب كنص عادي.
+- الفورم: خانة مخفية ضد البوتات، وحد أدنى لوقت الملء، وحد أقصى للإرسال، وأطوال محددة. **مهم:** اعمل نفس التحقق في n8n كمان (أطوال الخانات، ورقم الجوال، وrate limit)، لأن أي حد يقدر يبعت للـ webhook مباشرة.
+- `nginx.conf` فيه هيدرز الأمان (HSTS وnosniff وX-Frame-Options وPermissions-Policy) وبيمنع الملفات المخفية.
