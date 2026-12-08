@@ -943,3 +943,21 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
 /* footer credit: allow two lines on narrow phones */
 @media (max-width:640px){.sig{flex-wrap:wrap;white-space:normal;row-gap:4px}}
+
+/* v5 (2026-12-08): full-width hero under a glass header (--hh = header height incl. border) */
+:root{--hh:85px}
+@media (max-width:640px){:root{--hh:73px}}
+.site-header{background:rgba(255,255,255,.5);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);
+  border-bottom:1px solid rgba(255,255,255,.45);box-shadow:0 8px 30px rgba(36,23,63,.08)}
+.hv{padding:0;margin-top:calc(-1 * var(--hh))}
+.hv-box{max-width:none;border-radius:0;min-height:calc(640px + var(--hh))}
+.hv-in{padding-top:calc(96px + var(--hh))}
+.hv-badge{top:calc(26px + var(--hh))}
+@media (max-width:1100px){.hv-in{padding-top:calc(80px + var(--hh))}}
+@media (max-width:820px){
+  .hv{padding:0}
+  .hv-box{border-radius:0;min-height:0}
+  .hv-photo{height:calc(300px + var(--hh))}
+  .hv-in{padding-top:0}
+  .hv-badge{top:calc(12px + var(--hh))}
+}
