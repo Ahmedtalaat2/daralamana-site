@@ -1038,3 +1038,18 @@ html:not(.scrolled):not(.menu-open) .site-header{background:transparent;border-b
 .wz-fail p{font-size:.88rem;line-height:1.6;margin-bottom:10px}
 .wz-fail .btn{min-height:44px;font-size:.95rem;padding:.4em 1.2em}
 .wizard:has(.wz-fail:not([hidden])) .wz-step .hint{display:none}
+
+/* ================= v7 (2026-12-08): lighter purple (owner found it too dark) ================= */
+/* shade "L2": #3A2A68 -> #5440A2 -> #7660C2. Text colours stay dark for readability. */
+.hv-box{background:linear-gradient(135deg,#3A2A68 0%,#5440A2 55%,#7660C2 100%)}
+.hv-box::after{background:linear-gradient(0deg,rgba(58,42,104,.35),transparent 45%),radial-gradient(600px 400px at 100% 0%,rgba(23,184,166,.16),transparent 60%)}
+.hv-stats{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26)}
+.ph2{background:#3A2A68}
+.ph2 .ph-in::before{background:linear-gradient(120deg,rgba(58,42,104,.8),rgba(84,64,162,.62) 55%,rgba(118,96,194,.5))}
+.band::after{background:linear-gradient(120deg,rgba(58,42,104,.78),rgba(84,64,162,.58) 55%,rgba(118,96,194,.45))}
+.site-footer{background:linear-gradient(160deg,#5440A2 0%,#4A3790 55%,#3A2A68 100%);color:#EEE8FA}
+.site-footer a,.site-footer p,.site-footer li{color:#EEE8FA}
+.fbottom{color:#D9CFF0;border-top-color:rgba(255,255,255,.18)}
+.nf{background:linear-gradient(160deg,#3A2A68 0%,#5440A2 55%,#7660C2 100%)}
+.btn-teal,.dock-call{background:linear-gradient(135deg,#7A5CC4 0%,#5440A2 100%)!important}
+.btn-teal:hover{background:linear-gradient(135deg,#6B4DB0 0%,#47358C 100%)!important}
