@@ -11,12 +11,22 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SRC, "dist")
 C["base_url"] = (os.environ.get("SITE_URL") or C["base_url"]).rstrip("/")
 
 # ---------- blog ----------
+def safe_url(u):
+    """روابط آمنة بس: https/http/mailto/tel أو روابط داخلية. يمنع javascript: وdata: وغيرها."""
+    u = (u or "").strip().replace("&amp;", "&").lower()
+    if u.startswith(("/", "#", "./", "../")): return not u.startswith("//")
+    return u.startswith(("https://", "http://", "mailto:", "tel:"))
+
+def jsonld(obj):
+    """JSON-LD آمن داخل <script> (مايقدرش نص المقال يقفل الوسم)."""
+    return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
 def md(text):
     """Markdown بسيط: عناوين، فقرات، قوائم، اقتباس، عريض، مائل، روابط، صور."""
     def inline(t):
-        t = e(t, quote=False)
-        t = re.sub(r'!\[([^\]]*)\]\(([^)\s]+)\)', r'<img src="\2" alt="\1" loading="lazy">', t)
-        t = re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', lambda m: f'<a href="{m.group(2)}"' + ('' if m.group(2).startswith(('/', '#', '.')) else ' target="_blank" rel="noopener"') + f'>{m.group(1)}</a>', t)
+        t = e(t, quote=True)  # يمنع حقن HTML أو خصائص داخل المقال
+        t = re.sub(r'!\[([^\]]*)\]\(([^)\s]+)\)', lambda m: f'<img src="{m.group(2)}" alt="{m.group(1)}" loading="lazy">' if safe_url(m.group(2)) else "", t)
+        t = re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', lambda m: (f'<a href="{m.group(2)}"' + ('' if m.group(2).startswith(('/', '#', '.')) else ' target="_blank" rel="noopener noreferrer"') + f'>{m.group(1)}</a>') if safe_url(m.group(2)) else m.group(1), t)
         t = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
         t = re.sub(r'(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])', r'<em>\1</em>', t)
         return t
@@ -146,7 +156,8 @@ def head(L, key, title, desc, schema):
         alt += f'<link rel="alternate" hreflang="x-default" href="{url_of("ar", key)}">'
     og_img = PAGE_OG.get("image") or f'{C["base_url"]}/assets/img/og-{L}.jpg'
     og_type = PAGE_OG.get("type", "website")
-    sch = "".join(f'<script type="application/ld+json">{json.dumps(s, ensure_ascii=False)}</script>' for s in schema)
+    verif = "".join(f'<meta name="{n}" content="{e(C[k])}">' for k, n in (("google_site_verification", "google-site-verification"), ("bing_site_verification", "msvalidate.01"), ("facebook_domain_verification", "facebook-domain-verification")) if C.get(k))
+    sch = "".join(f'<script type="application/ld+json">{jsonld(s)}</script>' for s in schema)
     return f'''<!doctype html>
 <html lang="{L}" dir="{t["dir"]}">
 <head>
@@ -164,7 +175,15 @@ def head(L, key, title, desc, schema):
 <meta property="og:url" content="{url_of(L, key)}">
 <meta property="og:image" content="{og_img}">
 <meta property="og:locale" content="{"ar_QA" if L=="ar" else "en_US"}">
+<meta property="og:locale:alternate" content="{"en_US" if L=="ar" else "ar_QA"}">
+<meta property="og:image:alt" content="{e(t["brand_full"])}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{e(title)}">
+<meta name="twitter:description" content="{e(desc)}">
+<meta name="twitter:image" content="{og_img}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="format-detection" content="telephone=no">
+{verif}
 <link rel="icon" type="image/png" href="{root}assets/img/favicon.png">
 <link rel="apple-touch-icon" href="{root}assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -172,8 +191,8 @@ def head(L, key, title, desc, schema):
 <link rel="stylesheet" href="{root}assets/css/style.css?v={ver("assets/css/style.css")}">
 {sch}
 <script>document.documentElement.classList.add("js")</script>
-<script src="{root}assets/js/config.js?v={ver("assets/js/config.js")}"></script>
-<script src="{root}assets/js/tracking.js?v={ver("assets/js/tracking.js")}"></script>
+<script src="{root}assets/js/config.js?v={ver("assets/js/config.js")}" defer></script>
+<script src="{root}assets/js/tracking.js?v={ver("assets/js/tracking.js")}" defer></script>
 </head>'''
 
 def header(L, key):
@@ -196,7 +215,7 @@ def header(L, key):
     <button type="button" class="tbtn" data-font="-1" aria-label="{t["font_smaller"]}" title="{t["font_smaller"]}">{ic("font-minus")}</button>
     <button type="button" class="tbtn" data-font="1" aria-label="{t["font_bigger"]}" title="{t["font_bigger"]}">{ic("font-plus")}</button>
    </div>
-   <a class="tbtn lang" href="{rel(me, page_path(other, key if has_lang(other, key) else "blog"))}" hreflang="{other}" lang="{other}">{ic("globe")}<span class="lbl">{t["other_label"]}</span></a>
+   <a class="tbtn lang" href="{rel(me, page_path(other, key if has_lang(other, key) else "blog"))}" hreflang="{other}" lang="{other}" aria-label="{t["other_label"]}">{ic("globe")}<span class="lbl">{t["other_label"]}</span></a>
    <button type="button" class="tbtn burger" aria-controls="nav" aria-expanded="false" aria-label="{t["menu"]}">{ic("menu", "ic i-open")}{ic("x", "ic i-close")}</button>
   </div>
  </div>
@@ -259,7 +278,10 @@ def org_schema(L):
             "url": url_of(L, "index"), "logo": C["base_url"] + "/assets/img/logo-full.png",
             "image": C["base_url"] + f"/assets/img/og-{L}.jpg", "telephone": C["phone"], "email": C["email"],
             "address": {"@type": "PostalAddress", "addressLocality": "Doha", "addressCountry": "QA"},
-            "areaServed": {"@type": "Country", "name": "Qatar"}, "availableLanguage": ["Arabic", "English"],
+            "description": t["home_desc"], "slogan": t["band_title"],
+            "areaServed": [{"@type": "Country", "name": "Qatar"}] + [{"@type": "City", "name": n} for n in ("Doha", "Al Wakrah", "Al Rayyan", "Lusail", "Al Khor", "Umm Salal")],
+            "availableLanguage": ["Arabic", "English"],
+            "contactPoint": {"@type": "ContactPoint", "telephone": C["phone"], "contactType": "customer service", "areaServed": "QA", "availableLanguage": ["Arabic", "English"]},
             "sameAs": [C["instagram"], C["tiktok"], C["facebook"], C["snapchat"]],
             "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": s[L]["name"], "url": url_of(L, "services/" + s["slug"])}} for s in SERVICES]}
 
@@ -374,7 +396,9 @@ def p_home(L):
  <header class="shead reveal"><h2>{t["contact_title"]}</h2><p>{t["contact_text"]}</p></header>
  {contact_block(L, me)}
 </div></section>'''
-    return page(L, "index", t["home_title"], t["home_desc"], body, [faq_schema(L)])
+    website = {"@context": "https://schema.org", "@type": "WebSite", "@id": C["base_url"] + "/#website", "url": url_of(L, "index"),
+               "name": t["brand_full"], "alternateName": t["brand"], "inLanguage": L, "publisher": {"@id": C["base_url"] + "/#org"}}
+    return page(L, "index", t["home_title"], t["home_desc"], body, [website, faq_schema(L)])
 
 def p_services(L):
     t = T[L]; me = page_path(L, "services")
@@ -405,7 +429,11 @@ def p_service(L, s):
  </aside>
 </div></section>
 <section class="sec sec-soft"><div class="wrap"><header class="shead reveal"><h2>{t["other_services"]}</h2></header>{services_grid(L, me, s["slug"])}</div></section>'''
-    title = f'{d["name"]} في البيت | {t["brand"]} قطر' if L == "ar" else f'{d["name"]} at Home in Qatar | {t["brand"]}'
+    if L == "ar":
+        where = "في الدوحة، قطر" if ("البيت" in d["name"] or "المنزل" in d["name"]) else "في المنزل بالدوحة، قطر"
+        title = f'{d["name"]} {where} | {t["brand"]}'
+    else:
+        title = f'{d["name"]} in Doha, Qatar | {t["brand"]}' if "Home" in d["name"] else f'{d["name"]} at Home in Doha, Qatar | {t["brand"]}'
     svc_schema = {"@context": "https://schema.org", "@type": "Service", "name": d["name"], "description": d["intro"],
                   "provider": {"@id": C["base_url"] + "/#org"}, "areaServed": {"@type": "Country", "name": "Qatar"},
                   "serviceType": "Home nursing", "url": url_of(L, key)}
@@ -436,19 +464,20 @@ def wizard(L):
     def chips(name, opts):
         return "".join(f'<label class="chip"><input type="radio" name="{name}" value="{e(o)}" data-label="{e(o)}" required><span>{o}</span></label>' for o in opts)
     labels = json.dumps(t["f_labels"], ensure_ascii=False)
-    return f'''<form class="wizard card" id="wizard" novalidate data-wa="{C["whatsapp"]}" data-intro="{e(t["f_wa_msg"])}" data-labels='{e(labels)}' data-required="{e(t["f_required"])}">
+    return f'''<form class="wizard card" id="wizard" novalidate data-wa="{C["whatsapp"]}" data-intro="{e(t["f_wa_msg"])}" data-labels='{e(labels)}' data-required="{e(t["f_required"])}" data-phone-bad="{e(t["f_phone_bad"])}">
+ <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
  <div class="wz-top"><p class="wz-count" aria-live="polite"><span>{t["f_step"]}</span> <b class="wz-n">1</b> <span>{t["f_of"]}</span> 3</p><div class="wz-bar"><i></i></div></div>
  <fieldset class="wz-step is-on" data-step="1"><legend>{t["f_q1"]}</legend><div class="opts">{svc_opts}</div><p class="err" hidden></p></fieldset>
  <fieldset class="wz-step" data-step="2" hidden><legend>{t["f_q2"]}</legend>
   <p class="flabel">{t["f_who"]}</p><div class="chips">{chips("who", t["f_who_opts"])}</div>
-  <label class="field"><span class="flabel">{t["f_area"]}</span><input type="text" name="area" required placeholder="{e(t["f_area_ph"])}" autocomplete="address-level2"></label>
+  <label class="field"><span class="flabel">{t["f_area"]}</span><input type="text" name="area" required maxlength="80" placeholder="{e(t["f_area_ph"])}" autocomplete="address-level2"></label>
   <p class="flabel">{t["f_lang"]}</p><div class="chips">{chips("lang", t["f_lang_opts"])}</div>
   <p class="flabel">{t["f_when"]}</p><div class="chips">{chips("when", t["f_when_opts"])}</div>
   <p class="err" hidden></p></fieldset>
  <fieldset class="wz-step" data-step="3" hidden><legend>{t["f_q3"]}</legend>
-  <label class="field"><span class="flabel">{t["f_name"]}</span><input type="text" name="name" required autocomplete="name"></label>
-  <label class="field"><span class="flabel">{t["f_phone"]}</span><input type="tel" name="phone" required inputmode="tel" dir="ltr" placeholder="{e(t["f_phone_ph"])}" autocomplete="tel"></label>
-  <label class="field"><span class="flabel">{t["f_notes"]}</span><textarea name="notes" rows="3" placeholder="{e(t["f_notes_ph"])}"></textarea></label>
+  <label class="field"><span class="flabel">{t["f_name"]}</span><input type="text" name="name" required maxlength="80" autocomplete="name"></label>
+  <label class="field"><span class="flabel">{t["f_phone"]}</span><input type="tel" name="phone" required maxlength="20" inputmode="tel" dir="ltr" placeholder="{e(t["f_phone_ph"])}" autocomplete="tel"></label>
+  <label class="field"><span class="flabel">{t["f_notes"]}</span><textarea name="notes" rows="3" maxlength="600" placeholder="{e(t["f_notes_ph"])}"></textarea></label>
   <p class="hint">{ic("shield")}{t["f_hint"]}</p>
   <label class="consent"><input type="checkbox" name="consent" required><span>{t["f_consent"]}</span></label>
   <p class="err" hidden></p></fieldset>
@@ -523,7 +552,7 @@ BT = {
 
 def post_img(d):
     img = (d.get("image") or "").strip()
-    return img or "/assets/img/vitals.webp"
+    return e(img) if img and safe_url(img) else "/assets/img/vitals.webp"
 
 def post_src(me, img):
     return rel(me, img.lstrip("/")) if img.startswith("/") else img
@@ -618,7 +647,7 @@ def main():
             lm = POSTS[L][k[5:]].get("updated") or POSTS[L][k[5:]]["date"] if k.startswith("blog/") else today
             urls += f'<url><loc>{url_of(L, k)}</loc><lastmod>{str(lm)[:10]}</lastmod><priority>{pr}</priority>{alts}</url>\n'
     write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n{urls}</urlset>\n')
-    write("robots.txt", f'User-agent: *\nAllow: /\n\nSitemap: {C["base_url"]}/sitemap.xml\n')
+    write("robots.txt", f'User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: {C["base_url"]}/sitemap.xml\n')
     print("built", OUT)
 
 if __name__ == "__main__":

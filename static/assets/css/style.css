@@ -961,3 +961,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   .hv-in{padding-top:0}
   .hv-badge{top:calc(12px + var(--hh))}
 }
+
+/* honeypot field: hidden from people, bots fill it */
+.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}

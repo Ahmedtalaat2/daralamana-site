@@ -16,6 +16,10 @@ CONFIG = {
     "blog": "https://daralamana.blogspot.com",
     "city_ar": "الدوحة - قطر",
     "city_en": "Doha, Qatar",
+    # أكواد تأكيد ملكية الموقع (بتتكتب جوه <head> وقت البناء). الكود بس، من غير <meta>
+    "google_site_verification": "",    # Google Search Console
+    "bing_site_verification": "",      # Bing Webmaster Tools
+    "facebook_domain_verification": "",  # Meta Business: تأكيد الدومين (مهم لإعلانات ميتا)
 }
 
 SERVICES = [
@@ -175,7 +179,7 @@ T = {
         "f_consent": "أوافق على تواصل دار الأمانة معي بخصوص طلبي.",
         "f_hint": "يُرجى عدم كتابة معلومات طبية حساسة هنا؛ سنسألكم عنها بخصوصية عند التواصل.",
         "f_next": "التالي", "f_back": "السابق", "f_send": "إرسال الطلب", "f_sending": "جاري الإرسال...",
-        "f_required": "يُرجى تعبئة هذا الحقل", "f_done_title": "تم إرسال البيانات بنجاح",
+        "f_required": "يُرجى تعبئة هذا الحقل", "f_phone_bad": "يُرجى كتابة رقم جوال صحيح", "f_done_title": "تم إرسال البيانات بنجاح",
         "f_done_text": "تسلّمنا طلبكم، وسيتواصل معكم الفريق المختص على رقمكم في أقرب وقت.", "f_fail_title": "تعذّر إرسال الطلب حاليًا", "f_fail_text": "حدث خلل في الاتصال. يمكنكم إرسال الطلب نفسه عبر الواتساب بضغطة واحدة، وسنرد عليكم في أقرب وقت.",
         "f_wa_msg": "السلام عليكم، أرغب في طلب ممرضة من دار الأمانة",
         "f_labels": {"service": "الخدمة", "who": "المريض", "area": "المنطقة", "lang": "لغة التواصل", "when": "الموعد", "name": "الاسم", "phone": "الجوال", "notes": "ملاحظات"},
@@ -185,8 +189,8 @@ T = {
         "privacy_title": "سياسة الخصوصية",
         "blog_cta": "اقرأوا مقالاتنا عن رعاية أهلكم في المنزل",
         "404_title": "الصفحة غير موجودة", "404_text": "ربما تغيّر الرابط أو كُتب بشكل غير صحيح. يمكنكم العودة إلى الصفحة الرئيسية، أو التواصل معنا عبر الواتساب ويسعدنا مساعدتكم.",
-        "home_title": "دار الأمانة | تمريض منزلي في قطر",
-        "home_desc": "دار الأمانة للرعاية والخدمات الصحية: رعاية تمريضية منزلية في قطر. مقدمة رعاية نختارها وفق احتياج المريض، ومتابعة يومية عبر الواتساب بعد كل مناوبة.",
+        "home_title": "تمريض منزلي في قطر | ممرضة منزلية في الدوحة - دار الأمانة",
+        "home_desc": "تمريض منزلي في الدوحة - قطر: ممرضة منزلية ومقدمات رعاية لكبار السن والمواليد والأم وما بعد العمليات، بمناوبات ١٢ أو ٨ ساعات ومتابعة يومية عبر الواتساب.",
     },
     "en": {
         "dir": "ltr", "other": "ar", "other_label": "عربي", "lang_name": "English",
@@ -259,7 +263,7 @@ T = {
         "f_consent": "I agree that Dar Alamana may contact me about my request.",
         "f_hint": "Please do not include sensitive medical details here. We will ask privately when we speak.",
         "f_next": "Next", "f_back": "Back", "f_send": "Send request", "f_sending": "Sending...",
-        "f_required": "Please fill in this field", "f_done_title": "Your details were sent successfully",
+        "f_required": "Please fill in this field", "f_phone_bad": "Please enter a valid mobile number", "f_done_title": "Your details were sent successfully",
         "f_done_text": "We have received your request. Our care team will contact you shortly.", "f_fail_title": "We could not send your request just now", "f_fail_text": "There was a connection issue. You can send the same request on WhatsApp with one tap, and we will reply as soon as possible.",
         "f_wa_msg": "Hello, I'd like to request a nurse from Dar Alamana",
         "f_labels": {"service": "Service", "who": "Patient", "area": "Area", "lang": "Contact language", "when": "Timing", "name": "Name", "phone": "Mobile", "notes": "Notes"},
@@ -269,8 +273,8 @@ T = {
         "privacy_title": "Privacy policy",
         "blog_cta": "Read our articles on caring for your family at home",
         "404_title": "Page not found", "404_text": "The link may have changed. You can return to the home page, or contact us and we will gladly help.",
-        "home_title": "Dar Alamana | Home Nursing in Qatar",
-        "home_desc": "Dar Alamana for Care & Health Services: home nursing care in Qatar. A caregiver chosen for the patient's needs and daily WhatsApp follow-up after every shift.",
+        "home_title": "Home Nursing in Qatar | Home Nurse in Doha - Dar Alamana",
+        "home_desc": "Home nursing in Doha, Qatar: home nurses and caregivers for elders, newborns, mothers and post-surgery care, with 12 or 8-hour shifts and daily WhatsApp follow-up.",
     },
 }
 
