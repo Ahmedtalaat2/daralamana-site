@@ -1250,3 +1250,12 @@ html body main .qans{margin:0 0 var(--s3)}
 html body main .dcard h3{font-size:1rem;line-height:1.4;margin:0}
 @media (max-width:640px){html body main .dcard h3{font-size:.9375rem}}
 @media (max-width:760px){.dgrid>:last-child:nth-child(odd){grid-column:1/-1}}
+
+/* v13 (2026-12-08, Ahmed): bigger hero text, kickers, section leads and footer */
+html body .hv-sub p{font-size:clamp(1.0625rem,1.5vw,1.176rem);line-height:1.8}
+html body .hv-tag{font-size:clamp(1rem,1.3vw,1.059rem)}
+html body main p.kicker,html body .kicker,html body .shead p.kicker{font-size:clamp(.9375rem,1.2vw,.941rem)}
+html body main :is(.shead p:not(.kicker),.why-txt p:not(.kicker),.qtxt>p,.lead,.lead-dark,.ph2 p,.phero p){font-size:clamp(1.0625rem,1.5vw,1.176rem);line-height:1.8}
+html body .site-footer h2{font-size:clamp(1.0625rem,1.4vw,1.176rem)}
+html body .site-footer a,html body .site-footer p,html body .site-footer li{font-size:clamp(.9375rem,1.2vw,1rem);line-height:1.8}
+html body .fbottom,html body .fbottom a,html body .fbottom span{font-size:clamp(.8125rem,1vw,.882rem)}
