@@ -167,7 +167,7 @@ def head(L, key, title, desc, schema):
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url_of(L, key)}">
 {alt}
-<meta name="theme-color" content="#24173F">
+<meta name="theme-color" content="#3A2A68">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="{e(t["brand_full"])}">
 <meta property="og:title" content="{e(title)}">
