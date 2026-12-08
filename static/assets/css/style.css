@@ -1053,3 +1053,10 @@ html:not(.scrolled):not(.menu-open) .site-header{background:transparent;border-b
 .nf{background:linear-gradient(160deg,#3A2A68 0%,#5440A2 55%,#7660C2 100%)}
 .btn-teal,.dock-call{background:linear-gradient(135deg,#7A5CC4 0%,#5440A2 100%)!important}
 .btn-teal:hover{background:linear-gradient(135deg,#6B4DB0 0%,#47358C 100%)!important}
+
+/* v8: slimmer hero stats card, smaller text */
+.hv-stats{padding:12px 8px;margin-bottom:24px;border-radius:20px}
+.hv-stats li{padding:2px 12px}
+.hv-stats b{font-size:clamp(1.05rem,1.6vw,1.35rem);line-height:1.25}
+.hv-stats span{font-size:.75rem;line-height:1.4}
+@media (max-width:820px){.hv-stats{padding:8px 6px;margin:0 12px 14px}.hv-stats li{padding:6px 8px}.hv-stats b{font-size:1rem}.hv-stats span{font-size:.7rem}}
