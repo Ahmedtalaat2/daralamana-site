@@ -202,11 +202,12 @@ def header(L, key):
         cur = ' aria-current="page"' if (k == key or (k in ("services", "blog") and key.startswith(k + "/"))) else ""
         links += f'<li><a href="{rel(me, page_path(L, k))}"{cur}>{label}</a></li>'
     logo = "logo-h.png"
-    return f'''<body data-lang="{L}">
+    pg = "page-" + re.sub(r"[^a-z0-9]+", "-", key.split("/")[0])
+    return f'''<body data-lang="{L}" class="{pg}">
 <a class="skip" href="#main">{t["skip"]}</a>
 <header class="site-header">
  <div class="wrap hdr">
-  <a class="logo" href="{rel(me, page_path(L, "index"))}" aria-label="{e(t["brand_full"])}"><picture><source media="(max-width:640px)" srcset="{rel(me, "assets/img/logo-icon.png")}"><img src="{rel(me, "assets/img/" + logo)}" alt="{e(t["brand_full"])}" width="212" height="78"></picture></a>
+  <a class="logo" href="{rel(me, page_path(L, "index"))}" aria-label="{e(t["brand_full"])}"><picture><source media="(max-width:640px)" srcset="{rel(me, "assets/img/logo-icon.png")}"><img src="{rel(me, "assets/img/" + logo)}" alt="{e(t["brand_full"])}" width="212" height="78"></picture><img class="logo-light" src="{rel(me, "assets/img/logo-h-light.png")}" alt="" aria-hidden="true" width="212" height="78"></a>
   <nav class="nav" id="nav" aria-label="{t["menu"]}"><ul>{links}</ul>
    <a class="btn btn-teal nav-cta" href="{rel(me, page_path(L, "request"))}">{t["cta_request"]}</a>
   </nav>

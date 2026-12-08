@@ -964,3 +964,70 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
 /* honeypot field: hidden from people, bots fill it */
 .hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
+
+/* ================= v6 (2026-12-08) ================= */
+/* smaller base text (A+ still enlarges it) */
+:root{--fs:17px}
+html.fs-1{--fs:19px} html.fs-2{--fs:21px} html.fs--1{--fs:15px}
+@media (max-width:640px){:root{--fs:16px} html.fs-1{--fs:18px} html.fs-2{--fs:20px} html.fs--1{--fs:14px}}
+
+/* header: no background at the top, glass background once you scroll */
+.site-header{transition:background-color .3s,box-shadow .3s,border-color .3s,backdrop-filter .3s}
+html:not(.scrolled):not(.menu-open) .site-header{background:transparent;border-bottom-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.logo .logo-light{display:none}
+/* home page top on wide screens: header sits on the dark hero, so it turns light */
+@media (min-width:821px){
+  html:not(.scrolled) .page-index .logo picture{display:none}
+  html:not(.scrolled) .page-index .logo .logo-light{display:block}
+  html:not(.scrolled) .page-index .nav a:not(.btn){color:#fff}
+  html:not(.scrolled) .page-index .nav a:not(.btn):hover{background:rgba(255,255,255,.14)}
+  html:not(.scrolled) .page-index .nav a[aria-current]{background:rgba(255,255,255,.16);color:#fff}
+  html:not(.scrolled) .page-index .tools .tbtn,html:not(.scrolled) .page-index .fontsize,html:not(.scrolled) .page-index .lang{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.1)}
+  html:not(.scrolled) .page-index .fontsize .tbtn{background:transparent}
+}
+
+/* request form: compact, and never taller than the screen */
+.wizard{padding:22px 24px;display:flex;flex-direction:column;max-height:calc(100svh - var(--hh) - 24px)}
+.wz-top{margin-bottom:14px;flex:none}
+.wz-count{font-size:.85rem;margin-bottom:6px}
+.wz-bar{height:7px}
+.wizard legend{font-size:1.12rem;margin-bottom:12px}
+.wz-step{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:3px;margin:-3px}
+.opts{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opt span{min-height:50px;padding:8px 12px;gap:.5em;font-size:.9rem;line-height:1.35;border-radius:14px!important}
+.opt span .ic{width:1.3em;height:1.3em;flex:0 0 auto}
+.flabel{font-size:.88rem;margin:0 0 6px}
+.chips{gap:6px;margin-bottom:12px}
+.chip span{min-height:40px;padding:.3em .95em;font-size:.88rem}
+.field{margin-bottom:12px}
+.field input,.field textarea{min-height:46px;padding:9px 12px;font-size:.98rem;border-radius:12px}
+.field textarea{min-height:64px;height:64px;resize:vertical}
+.hint{font-size:.8rem;padding:8px 12px;margin:0 0 8px}
+.consent{font-size:.9rem;margin-top:4px}
+.consent input{width:22px;height:22px}
+.wz-nav{flex:none;margin-top:14px;gap:10px;flex-direction:row}
+.wz-nav .btn{min-height:48px;padding-block:.4em;font-size:1rem}
+.wz-done,.wz-fail{overflow-y:auto}
+/* two fields per row where there is room */
+@media (min-width:560px){
+  .wz-step[data-step="3"]{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-content:start}
+  .wz-step[data-step="3"][hidden]{display:none}
+  .wz-step[data-step="3"]>legend,.wz-step[data-step="3"]>.field:nth-of-type(3),.wz-step[data-step="3"]>.hint,.wz-step[data-step="3"]>.consent,.wz-step[data-step="3"]>.err{grid-column:1/-1}
+}
+@media (max-width:820px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media (max-width:640px){
+  .wizard{padding:14px 14px}
+  .wz-nav{flex-direction:row}
+  .wz-nav .btn{width:auto;flex:1;min-height:48px}
+  .wz-nav .wz-back{order:0}
+  .opt span{min-height:46px;font-size:.84rem;padding:7px 9px}
+}
+/* home: on wide screens the heading sits beside the form, so the whole section fits on one screen */
+@media (min-width:1000px){
+  .page-index #request .wrap,.page-index .sec-request .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;align-items:center}
+}
+@media (min-width:1000px){
+  .page-index #request .wrap.narrow{max-width:var(--wrap)}
+  .page-index #request .shead{text-align:start;margin:0}
+  .page-index #request .shead p{margin-inline:0}
+}

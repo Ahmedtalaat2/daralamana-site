@@ -14,11 +14,15 @@
     });
   });
 
+  // ---- الهيدر: شفاف فوق، وتظهر خلفيته أول ما تعمل سكرول ----
+  function onScroll() { root.classList.toggle("scrolled", (window.scrollY || window.pageYOffset) > 8); }
+  onScroll(); window.addEventListener("scroll", onScroll, { passive: true });
+
   // ---- القائمة في الموبايل ----
   var burger = d.querySelector(".burger"), nav = d.getElementById("nav");
   if (burger) burger.addEventListener("click", function () {
     var open = burger.getAttribute("aria-expanded") !== "true";
-    burger.setAttribute("aria-expanded", open); nav.classList.toggle("open", open);
+    burger.setAttribute("aria-expanded", open); nav.classList.toggle("open", open); root.classList.toggle("menu-open", open);
   });
 
   // ---- حفظ اختيار اللغة ----
