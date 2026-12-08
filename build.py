@@ -353,7 +353,7 @@ def p_home(L):
   <div class="hv-badge"><span class="hv-av"><i>{ic("baby")}</i><i>{ic("pregnant")}</i><i>{ic("heart-hand")}</i></span><span><b>{t["hero_badge_t"]}</b><small>{t["hero_badge_s"]}</small></span><span class="hv-tick">{ic("check")}</span></div>
   <div class="hv-in">
    <h1>{t["hero_title"]}</h1>
-   <div class="hv-sub"><span class="hv-tag">{t["hero_tag"]}</span><p>{t["hero_text"]}</p></div>
+   <div class="hv-sub"><p>{t["hero_text"]}</p></div>
    <div class="ctas hv-ctas">
     <a class="btn btn-light btn-lg" href="{rel(me, page_path(L, "request"))}" data-track="request_click">{t["cta_request"]}{ic("chev", "ic chev")}</a>
     <a class="btn btn-wa btn-lg" href="{wa_link(L)}" target="_blank" rel="noopener" data-track="whatsapp">{WA}{t["cta_whatsapp"]}</a>
