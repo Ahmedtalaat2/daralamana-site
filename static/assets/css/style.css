@@ -1107,3 +1107,22 @@ html body .side-card h2,html body .qtxt h2,html body main .wrap div>h2{font-size
 html body .card h2,html body .side-card .card h2{font-size:clamp(1.0625rem,1.6vw,1.25rem)}
 html body .hv-badge small,html body .ccard .ct small{font-size:.75rem}
 @media (max-width:640px){html body .qlist li{font-size:.9375rem}}
+
+/* v10 (2026-12-08): professional desktop hero. Fills the screen, text aligned to the
+   site container and centred vertically, people centred in the photo, stats bar in the container. */
+@media (min-width:821px){
+  .hv-box{min-height:clamp(640px,100svh,900px)}
+  .hv-photo{width:56%;object-position:50% 60%}
+  .hv-in{flex:1;display:flex;flex-direction:column;justify-content:center;
+    width:min(600px,46%);padding:calc(var(--hh) + 40px) 0 40px;
+    margin-inline-start:max(40px,calc((100% - var(--wrap)) / 2 + 20px))}
+  .hv-sub{margin-bottom:1.75em}
+  .hv-stats{width:min(calc(var(--wrap) - 40px),calc(100% - 80px));margin:0 auto 32px}
+  .hv-badge{inset-inline-end:max(28px,calc((100% - var(--wrap)) / 2 + 20px));top:auto;bottom:128px}
+}
+@media (min-width:821px) and (max-width:1100px){
+  .hv-photo{width:50%;object-position:35% 60%}
+  .hv-in{width:48%;margin-inline-start:32px;padding-top:calc(var(--hh) + 32px)}
+  .hv-stats{width:calc(100% - 48px)}
+  .hv-badge{inset-inline-end:24px}
+}
