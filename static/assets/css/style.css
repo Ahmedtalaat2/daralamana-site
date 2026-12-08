@@ -1060,3 +1060,50 @@ html:not(.scrolled):not(.menu-open) .site-header{background:transparent;border-b
 .hv-stats b{font-size:clamp(1.05rem,1.6vw,1.35rem);line-height:1.25}
 .hv-stats span{font-size:.75rem;line-height:1.4}
 @media (max-width:820px){.hv-stats{padding:8px 6px;margin:0 12px 14px}.hv-stats li{padding:6px 8px}.hv-stats b{font-size:1rem}.hv-stats span{font-size:.7rem}}
+
+/* ================= v9 (2026-12-08): one consistent type scale ================= */
+/* desktop / mobile: hero 44/28 · page title 36/24 · section title 30/22 · card title 18/16 · body 16/15 · small 13/12 */
+:root{--fs:16px}
+html.fs-1{--fs:18px} html.fs-2{--fs:20px} html.fs--1{--fs:14px}
+@media (max-width:640px){:root{--fs:16px} html.fs-1{--fs:18px} html.fs-2{--fs:20px} html.fs--1{--fs:14px}}
+html body{font-size:1rem;line-height:1.75}
+html body main p,html body main li{font-size:1rem}
+html body .hv h1,html body .hx h1{font-size:min(2.75rem,6.2cqi);line-height:1.35}
+html[lang=en] body .hv h1{font-size:min(2.5rem,5.6cqi)}
+html body .hv-sub p{font-size:1rem;line-height:1.85}
+html body .hv-tag{font-size:.95rem}
+html body .ph2 h1,html body .phero h1{font-size:clamp(1.5rem,3vw,2.25rem);line-height:1.35}
+html body .ph2 p,html body .phero p{font-size:1rem}
+html body .shead h2,html body .why-txt h2,html body main section>.wrap>h2,html body .qtxt h2,html body .band h2{font-size:clamp(1.375rem,2.6vw,1.875rem);line-height:1.35}
+html body .card h2,html body .article h2,html body .prose h2{font-size:clamp(1.0625rem,1.6vw,1.25rem)}
+html body .prose h3{font-size:1.0625rem}
+html body main h3{font-size:1.0625rem;line-height:1.45}
+html body .kicker{font-size:.8125rem;letter-spacing:.04em}
+html body .lead,html body .lead-dark,html body .shead p{font-size:1.0625rem;line-height:1.8}
+html body .qans{font-size:1.125rem}
+html body .faq summary{font-size:1rem}
+html body .btn{font-size:.9375rem}
+html body .btn-lg{font-size:1rem}
+html body small,html body .note,html body .anote,html body .pmeta{font-size:.8125rem}
+html body .nav a:not(.btn){font-size:.9375rem}
+html body .site-footer h2{font-size:1rem}
+html body .site-footer a,html body .site-footer p,html body .site-footer li{font-size:.9375rem}
+html body .fbottom,html body .fbottom a,html body .fbottom span{font-size:.8125rem}
+@media (max-width:640px){
+  html body main p,html body main li{font-size:.9375rem}
+  html body .hv h1,html body .hx h1{font-size:min(1.75rem,8cqi)}
+  html[lang=en] body .hv h1{font-size:min(1.6rem,7.2cqi)}
+  html body .hv-sub p{font-size:.875rem}
+  html body .lead,html body .lead-dark,html body .shead p{font-size:.9375rem}
+  html body .qans{font-size:1rem}
+  html body small{font-size:.75rem}
+  html body .site-footer a,html body .site-footer p,html body .site-footer li{font-size:.875rem}
+  html body .fbottom,html body .fbottom a,html body .fbottom span{font-size:.75rem}
+}
+html body .shead p.kicker,html body p.kicker{font-size:.8125rem}
+html body .qlist li{font-size:1rem}
+html body .bbody h3{font-size:1.0625rem}
+html body .side-card h2,html body .qtxt h2,html body main .wrap div>h2{font-size:clamp(1.375rem,2.6vw,1.875rem)}
+html body .card h2,html body .side-card .card h2{font-size:clamp(1.0625rem,1.6vw,1.25rem)}
+html body .hv-badge small,html body .ccard .ct small{font-size:.75rem}
+@media (max-width:640px){html body .qlist li{font-size:.9375rem}}
