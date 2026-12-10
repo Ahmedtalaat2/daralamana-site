@@ -54,11 +54,11 @@
   // حدث موحّد يروح لكل الأدوات. الأحداث: whatsapp | call | request_click | form_start | lead
   // مابنبعتش أي بيانات شخصية أو صحية للأدوات دي (اسم الصفحة والخدمة بس).
   window.track = function (name, data) {
-    data = { page: (data && data.page) || location.pathname, service: data && data.service };
-    if (!data.service) delete data.service;
+    // only the page and the channel are sent; never names, phone numbers, services or health details
+    data = { page: (data && data.page) || location.pathname, channel: (data && data.channel) || "" };
     var contact = name === "whatsapp" || name === "call";
     try {
-      dataLayer.push({ event: "da_" + name, da_page: data.page, da_service: data.service || "" });  // لـ GTM
+      dataLayer.push({ event: "da_" + name, da_page: data.page, da_channel: data.channel });  // لـ GTM
       if (window.gtag) {
         gtag("event", name === "lead" ? "generate_lead" : name, data);
         if (ADS && name === "lead" && c.GOOGLE_ADS_LEAD_LABEL) gtag("event", "conversion", { send_to: ADS + "/" + c.GOOGLE_ADS_LEAD_LABEL });

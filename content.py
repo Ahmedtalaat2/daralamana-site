@@ -308,3 +308,64 @@ PRIVACY = {
         ("Changes to this policy", "We may update this policy from time to time and will publish any change on this page. Last updated: December 2026."),
     ],
 }
+
+# ---------- service pages: how it works + questions per service (2026-12-10) ----------
+# Website tone, no medical outcome claims, no prices, no live-in: 12h / 8h shifts or a quick visit.
+SVC_HOW = {
+    "ar": {"title": "كيف تعمل الخدمة؟",
+           "steps": [("تواصلون معنا", "عبر نموذج الطلب أو الواتساب أو الاتصال، ونستمع إليكم لفهم احتياج المريض."),
+                     ("نرتب الخدمة المناسبة", "نتفق معكم على نظام المناوبة ومدتها، ونختار مقدمة الرعاية الأنسب للحالة."),
+                     ("تبدأ الرعاية في منزلكم", "تصل مقدمة الرعاية في الموعد المتفق عليه، وتلتزم بتعليمات الطبيب المعالج."),
+                     ("متابعة يومية", "تصلكم عبر الواتساب متابعة يومية بما تم خلال كل مناوبة.")],
+           "opts_title": "خيارات المناوبة",
+           "opts": ["مناوبة 12 ساعة", "مناوبة 8 ساعات", "زيارة سريعة", "باقات يومية وأسبوعية وشهرية"],
+           "area": "نخدم الأسر في الدوحة ومختلف مناطق قطر، ومنها الريان والوكرة ولوسيل والخور وأم صلال.",
+           "faq_title": "أسئلة عن هذه الخدمة"},
+    "en": {"title": "How does it work?",
+           "steps": [("Contact us", "Through the request form, WhatsApp or a call. We listen to understand the patient's needs."),
+                     ("We arrange the right service", "We agree with you on the shift pattern and duration, and choose the most suitable caregiver."),
+                     ("Care begins at home", "The caregiver arrives at the agreed time and follows the treating doctor's instructions."),
+                     ("Daily follow-up", "You receive a daily WhatsApp follow-up on what was done during each shift.")],
+           "opts_title": "Shift options",
+           "opts": ["12-hour shift", "8-hour shift", "Quick visit", "Daily, weekly and monthly packages"],
+           "area": "We serve families in Doha and across Qatar, including Al Rayyan, Al Wakrah, Lusail, Al Khor and Umm Salal.",
+           "faq_title": "Questions about this service"},
+}
+
+SVC_FAQ = {
+    "newborn-care": {
+        "ar": [("متى يمكن أن تبدأ رعاية المولود في المنزل؟", "يمكن أن تبدأ من أول يوم بعد العودة من المستشفى، أو في أي وقت تحتاجون فيه إلى مساندة. يكفي أن تتواصلوا معنا لنرتب الموعد المناسب."),
+               ("هل تساعد مقدمة الرعاية الأم أيضًا؟", "نعم، تساند الأم في الأيام الأولى في تنظيم الرضاعة والعناية اليومية بالمولود ونومه، وفق تعليمات الطبيب.")],
+        "en": [("When can newborn care at home start?", "It can start on the first day home from hospital, or whenever you need support. Just contact us and we will arrange a suitable time."),
+               ("Does the caregiver support the mother too?", "Yes. She supports the mother in the first days with feeding routines, daily baby care and sleep, following the doctor's instructions.")]},
+    "toddler-care": {
+        "ar": [("هل تناسب الخدمة الطفل المريض في المنزل؟", "نعم، ترافق مقدمة الرعاية الطفل في المنزل أثناء مرضه أو بعد خروجه من المستشفى، وتتابع أدويته وفق وصفة الطبيب."),
+               ("هل يمكن طلب الخدمة لساعات محددة فقط؟", "نعم، يمكنكم اختيار مناوبة 8 ساعات أو 12 ساعة أو زيارة سريعة حسب احتياجكم.")],
+        "en": [("Is the service suitable for a sick child at home?", "Yes. The caregiver stays with your child at home during illness or after hospital discharge, and follows their medication per the doctor's prescription."),
+               ("Can we book the service for set hours only?", "Yes. You can choose an 8-hour shift, a 12-hour shift or a quick visit, as you need.")]},
+    "elderly-care": {
+        "ar": [("هل الرعاية متاحة نهارًا أو ليلًا؟", "نعم، نرتب مناوبات نهارية أو ليلية بنظام 12 ساعة أو 8 ساعات، أو زيارات سريعة حسب احتياج كبير السن."),
+               ("كيف أعرف ما تم مع والديّ خلال اليوم؟", "تصلكم متابعة يومية عبر الواتساب بما تم خلال المناوبة، مثل مواعيد الأدوية والقياسات والملاحظات العامة.")],
+        "en": [("Is care available during the day or at night?", "Yes. We arrange day or night shifts of 12 or 8 hours, or quick visits, according to your loved one's needs."),
+               ("How will I know what was done with my parents during the day?", "You receive a daily WhatsApp follow-up on what was done during the shift, such as medication times, readings and general notes.")]},
+    "post-surgery-care": {
+        "ar": [("هل تلتزم مقدمة الرعاية بتعليمات الجراح؟", "نعم، تعمل مقدمة الرعاية وفق خطة الطبيب المعالج وتعليمات الخروج من المستشفى، ولا تغني عن مراجعة الطبيب."),
+               ("كم مدة الرعاية بعد العملية؟", "تختلف المدة حسب حالة المريض وتعليمات الطبيب، ويمكن أن تكون لأيام أو أسابيع بباقات يومية أو أسبوعية.")],
+        "en": [("Does the caregiver follow the surgeon's instructions?", "Yes. The caregiver follows the treating doctor's plan and the hospital discharge instructions, and does not replace a doctor's review."),
+               ("How long does care after surgery last?", "It depends on the patient's condition and the doctor's instructions. It can be days or weeks, with daily or weekly packages.")]},
+    "pregnancy-care": {
+        "ar": [("هل تناسب الخدمة الحامل التي أوصاها الطبيب بالراحة؟", "نعم، تساندها مقدمة الرعاية في المنزل وتتابع القياسات والأدوية وفق تعليمات طبيبة النساء والولادة."),
+               ("هل يمكن أن تستمر الرعاية بعد الولادة؟", "نعم، يمكن الانتقال إلى رعاية الأم والمولود بعد الولادة بالترتيب معكم.")],
+        "en": [("Is the service suitable when the doctor advises bed rest?", "Yes. The caregiver supports her at home and follows readings and medication per her obstetrician's instructions."),
+               ("Can care continue after the birth?", "Yes. It can move on to mother and newborn care after the birth, arranged with you.")]},
+    "home-hospital-care": {
+        "ar": [("هل ترافق مقدمة الرعاية المريض في المستشفى؟", "نعم، يمكن أن ترافق المريض أثناء إقامته في المستشفى، ثم تستمر الرعاية في المنزل بعد الخروج."),
+               ("هل يمكن الجمع بين الرعاية في المستشفى والمنزل؟", "نعم، نرتب لكم خطة مناوبات واحدة تغطي فترة المستشفى ثم العودة إلى المنزل.")],
+        "en": [("Can the caregiver stay with the patient in hospital?", "Yes. She can accompany the patient during the hospital stay, and care continues at home after discharge."),
+               ("Can hospital and home care be combined?", "Yes. We arrange one shift plan that covers the hospital stay and the return home.")]},
+    "nursing-24-7": {
+        "ar": [("ما الفرق بين مناوبة 12 ساعة ومناوبة 8 ساعات؟", "تختلف المدة فقط، وتختارون ما يناسب احتياج المريض وروتين أسرتكم. ويمكن الجمع بين مناوبتين لتغطية اليوم كاملًا."),
+               ("هل تتوفر باقات طويلة المدة؟", "نعم، تتوفر باقات يومية وأسبوعية وشهرية، ونوضح لكم التفاصيل عند التواصل.")],
+        "en": [("What is the difference between a 12-hour and an 8-hour shift?", "Only the length. You choose what suits the patient's needs and your family's routine, and two shifts can be combined to cover the whole day."),
+               ("Are long-term packages available?", "Yes. Daily, weekly and monthly packages are available, and we explain the details when you contact us.")]},
+}

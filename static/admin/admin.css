@@ -291,3 +291,4 @@ details.adv summary { cursor: pointer; font-weight: 600; color: var(--p); paddin
   .lc { height: 200px; }
   .title-inp { font-size: 19px; }
 }
+.fld small.err:empty{display:none}

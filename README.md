@@ -21,7 +21,10 @@
 2. Build Pack: **Dockerfile** (الملف موجود في الريبو).
 3. Port: `80`.
 4. Environment Variables: ضيف `SITE_URL` = رابط الموقع الكامل، مثال `https://daralamana.qa`، وفعّل عليه "Build Variable".
-5. حط الدومين في خانة Domains، وفعّل **Auto Deploy**.
+5. حط الدومين في خانة Domains (`https://daralamana.qa,https://www.daralamana.qa`)، وفعّل **Auto Deploy**. Coolify بيطلع شهادة SSL مجانية لوحده.
+6. في لوحة الدومين: سجل `A` للـ `@` وللـ `www` على IP السيرفر، قبل ما تضغط Deploy.
+7. Health check جاهز في الـ Dockerfile. أي مقال جديد أو تعديل من لوحة التحكم بيعمل commit على `main`، وCoolify بيبني وينشر لوحده خلال دقيقة أو اتنين.
+8. روابط المقالات اللي اتغيرت من لوحة التحكم بتتحفظ في `content/redirects.json`، والبناء بيعمل منها تحويل 301 في nginx (وصفحة تحويل احتياطية على أي استضافة تانية).
 
 ## الدخول على لوحة التحكم
 - الدخول بكلمة مرور. أول مرة بتحط توكن GitHub (Fine-grained token) على الريبو ده بس، بصلاحية `Contents: Read and write` (و`Actions: Read` لو عايز تشوف حالة تحديث الموقع)، وتختار كلمة مرور.
@@ -36,9 +39,10 @@ python3 -m http.server -d dist 8000
 ```
 
 ## أكواد التتبع والإعلانات
-- في `static/assets/js/config.js`: `GA4_ID` و`GOOGLE_ADS_ID` و`GOOGLE_ADS_LEAD_LABEL` (تحويل الفورم) و`GOOGLE_ADS_CONTACT_LABEL` (ضغطة واتساب/اتصال) و`GTM_ID` (اختياري) و`META_PIXEL_ID` و`SNAP_PIXEL_ID` و`TIKTOK_PIXEL_ID`. أي خانة فاضية = الأداة مش شغالة، وأي كود شكله غلط بيتجاهل.
+- من لوحة التحكم ← **Settings**: بتحط الـ ID بس (مش السكريبت كله)، واللوحة بتتأكد من شكله وتحفظه في `static/assets/js/config.js`. أو عدّلها في الملف مباشرة: `GA4_ID` و`GOOGLE_ADS_ID` و`GOOGLE_ADS_LEAD_LABEL` (تحويل الفورم) و`GOOGLE_ADS_CONTACT_LABEL` (ضغطة واتساب/اتصال) و`GTM_ID` (اختياري) و`META_PIXEL_ID` و`SNAP_PIXEL_ID` و`TIKTOK_PIXEL_ID`. أي خانة فاضية = الأداة مش شغالة، وأي كود شكله غلط بيتجاهل.
 - الأحداث اللي بتتبعت: `whatsapp` و`call` (Contact في ميتا) و`request_click` و`form_start` و`lead` (Lead في ميتا وgenerate_lead في جوجل). مفيش أي اسم أو رقم أو بيانات صحية بتروح لأدوات القياس.
-- أكواد تأكيد الملكية (Google Search Console وBing وتأكيد الدومين في ميتا) في `content.py` جوه `CONFIG`، وبتتكتب في الصفحة وقت البناء.
+- أكواد تأكيد الملكية (Google Search Console وBing وتأكيد الدومين في ميتا) من لوحة التحكم ← Settings برضه (أو `content.py`)، وبتتكتب في الصفحة وقت البناء.
+- Meta Conversions API (من السيرفر) لسه مش مفعّل: محتاج Pixel ID وAccess Token بعد النقل على الـ VPS.
 
 ## الأمان
 - الموقع ثابت (HTML) من غير سيرفر أو قاعدة بيانات، فمفيش حاجة تتخترق على السيرفر.
