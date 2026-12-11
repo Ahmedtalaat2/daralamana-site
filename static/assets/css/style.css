@@ -1414,3 +1414,23 @@ html body #quick.qk{background:linear-gradient(150deg,rgba(255,255,255,.18),rgba
 html[dir] body .hv-photo{filter:blur(2px) brightness(1) saturate(1.1)}
 html body .hv-box::after{background:linear-gradient(150deg,rgba(118,96,194,.40),rgba(84,64,162,.32) 50%,rgba(58,42,104,.50));
   -webkit-backdrop-filter:blur(3px) saturate(1.15);backdrop-filter:blur(3px) saturate(1.15)}
+
+/* v20 (2026-12-11): reference style - sharp photo, purple gradient from the text side fading out */
+html[dir] body .hv-photo{filter:none}
+html body .hv-box::after{-webkit-backdrop-filter:none;backdrop-filter:none;
+  background:linear-gradient(to left,rgba(42,30,82,.94) 0%,rgba(66,48,136,.84) 26%,rgba(98,78,180,.50) 46%,rgba(118,96,194,.14) 66%,rgba(118,96,194,.08) 80%,rgba(58,42,104,.30) 100%),
+             linear-gradient(0deg,rgba(42,30,82,.55),rgba(42,30,82,0) 28%)}
+html[dir=ltr] body .hv-box::after{
+  background:linear-gradient(to right,rgba(42,30,82,.94) 0%,rgba(66,48,136,.84) 26%,rgba(98,78,180,.50) 46%,rgba(118,96,194,.14) 66%,rgba(118,96,194,.08) 80%,rgba(58,42,104,.30) 100%),
+             linear-gradient(0deg,rgba(42,30,82,.55),rgba(42,30,82,0) 28%)}
+html body #quick.qk{background:linear-gradient(150deg,rgba(84,64,162,.55),rgba(42,30,82,.50));-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+@media (max-width:820px){
+  html[dir] body .hv-box::after{background:linear-gradient(180deg,rgba(42,30,82,.92) 0%,rgba(66,48,136,.80) 35%,rgba(98,78,180,.55) 65%,rgba(42,30,82,.75) 100%)}
+}
+/* v20b: phone header on the dark hero - white icons + light logo until scroll */
+@media (max-width:820px){
+  html:not(.scrolled) .page-index .logo picture{display:none}
+  html:not(.scrolled) .page-index .logo .logo-light{display:block}
+  html:not(.scrolled) .page-index .tools .tbtn,html:not(.scrolled) .page-index .fontsize,html:not(.scrolled) .page-index .lang,html:not(.scrolled) .page-index .burger{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.12)}
+  html:not(.scrolled) .page-index .fontsize .tbtn{background:transparent}
+}
