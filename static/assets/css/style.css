@@ -1565,3 +1565,13 @@ html:not(.scrolled) .page-index .ldd-btn:hover,html:not(.scrolled) .page-index .
 
 /* v27: phone - stats bar removed (Ahmed) */
 @media (max-width:640px){html body .hv-stats{display:none!important}html body .hv-in{padding-bottom:16px!important}}
+
+/* v28 (2026-12-11): tighter spacing between sections (Ahmed) */
+html body main > .sec{padding-top:64px!important;padding-bottom:64px!important}
+html body main > .sec-soft + .sec-soft{padding-top:0!important}
+html body main .shead{margin-bottom:32px!important}
+@media (max-width:820px){
+  html body main > .sec{padding-top:40px!important;padding-bottom:40px!important}
+  html body main > .sec-soft + .sec-soft{padding-top:0!important}
+  html body main .shead{margin-bottom:20px!important}
+}
