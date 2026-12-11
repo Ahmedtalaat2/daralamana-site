@@ -1470,3 +1470,10 @@ html:not(.scrolled) .page-index .ldd-btn:hover,html:not(.scrolled) .page-index .
   html body .dock a{width:52px!important;height:52px!important}
   html body .dock a .ic{width:24px;height:24px}
 }
+/* v22b: phones - logo icon only (no text) */
+.logo .logo-light-icon{display:none}
+@media (max-width:640px){
+  html body .site-header .logo picture img{height:44px!important;width:auto!important}
+  html:not(.scrolled) .page-index .logo .logo-light{display:none!important}
+  html:not(.scrolled) .page-index .logo .logo-light-icon{display:block;height:44px;width:auto}
+}
