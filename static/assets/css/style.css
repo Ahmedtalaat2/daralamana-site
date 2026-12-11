@@ -1393,3 +1393,13 @@ html body .hv-stats{background:rgba(255,255,255,.14);-webkit-backdrop-filter:blu
   html body .hv-in{margin-top:0;padding-top:calc(var(--hh) + 28px)}
   html body .hv-badge{display:none}
 }
+
+/* v17 (2026-12-11): darker hero background + slow drift animation */
+html body .hv-box::after{background:linear-gradient(180deg,rgba(12,9,22,.5),rgba(12,9,22,.34) 40%,rgba(12,9,22,.58))}
+html[dir] body .hv-photo{filter:blur(7px) brightness(.82) saturate(1.05);will-change:scale,translate;animation:hvDrift 22s ease-in-out infinite alternate}
+@keyframes hvDrift{
+  0%{scale:1;translate:0 0}
+  50%{scale:1.07;translate:-1.5% -1%}
+  100%{scale:1.12;translate:1.5% .5%}
+}
+@media (prefers-reduced-motion:reduce){html[dir] body .hv-photo{animation:none}}
