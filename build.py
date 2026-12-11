@@ -226,7 +226,7 @@ def header(L, key):
 <a class="skip" href="#main">{t["skip"]}</a>
 <header class="site-header">
  <div class="wrap hdr">
-  <a class="logo" href="{rel(me, page_path(L, "index"))}" aria-label="{e(t["brand_full"])}"><picture><source media="(max-width:640px)" srcset="{rel(me, "assets/img/logo-icon.webp")}"><img src="{rel(me, "assets/img/" + logo)}" alt="{e(t["brand_full"])}" width="212" height="78"></picture><img class="logo-light" src="{rel(me, "assets/img/logo-h-light.webp")}" alt="" aria-hidden="true" width="212" height="78"></a>
+  <a class="logo" href="{rel(me, page_path(L, "index"))}" aria-label="{e(t["brand_full"])}"><picture><source media="(max-width:640px)" srcset="{rel(me, "assets/img/logo-icon.webp")}"><img src="{rel(me, "assets/img/" + logo)}" alt="{e(t["brand_full"])}" width="212" height="78"></picture><img class="logo-light" src="{rel(me, "assets/img/logo-h-light.webp")}" alt="" aria-hidden="true" width="212" height="78"><img class="logo-light-icon" src="{rel(me, "assets/img/logo-icon-light.webp")}" alt="" aria-hidden="true" width="136" height="183"></a>
   <nav class="nav" id="nav" aria-label="{t["menu"]}"><ul>{links}</ul>
   </nav>
   <div class="tools">
