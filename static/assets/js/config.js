@@ -17,6 +17,10 @@ window.SITE_CONFIG = {
   GTM_ID: "",                    // Google Tag Manager (اختياري)  مثال: "GTM-XXXXXXX"
   META_PIXEL_ID: "",     // Meta Pixel (فيسبوك + انستجرام)  أرقام بس
   SNAP_PIXEL_ID: "",
-  TIKTOK_PIXEL_ID: ""
-  // كود تأكيد Google Search Console وميتا بيتحط في content.py (CONFIG) عشان يتكتب جوه الصفحة نفسها
+  TIKTOK_PIXEL_ID: "",
+  // أكواد التأكيد (القيمة بس من content="...") — بتتكتب جوه الصفحة وقت البناء
+  GOOGLE_SITE_VERIFICATION: "",
+  BING_SITE_VERIFICATION: "",
+  FACEBOOK_DOMAIN_VERIFICATION: ""
+  // كل الخانات دي بتتعدل من لوحة التحكم ← Settings
 };

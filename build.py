@@ -3,7 +3,7 @@
 import urllib.parse
 import json, os, re, shutil, sys, glob, datetime
 from html import escape as e
-from content import CONFIG as C, SERVICES, FAQ, T, PRIVACY
+from content import CONFIG as C, SERVICES, FAQ, T, PRIVACY, SVC_HOW, SVC_FAQ
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SRC, "dist")
@@ -146,6 +146,20 @@ def rel(from_path, to_path):
     return r
 
 # ---------- layout ----------
+def site_cfg():
+    """Values saved from the admin Settings page live in static/assets/js/config.js."""
+    try:
+        t = open(os.path.join(SRC, "static", "assets", "js", "config.js"), encoding="utf-8").read()
+    except OSError:
+        return {}
+    return dict(re.findall(r'\b([A-Z0-9_]+):\s*"([^"]*)"', t))
+
+SITE_CFG = site_cfg()
+
+def verif_code(k):
+    v = (SITE_CFG.get(k.upper()) or C.get(k) or "").strip()
+    return v if re.fullmatch(r"[A-Za-z0-9_-]{10,100}", v) else ""
+
 def head(L, key, title, desc, schema):
     t = T[L]; me = page_path(L, key); root = rel(me, "")
     other = T[L]["other"]
@@ -156,7 +170,7 @@ def head(L, key, title, desc, schema):
         alt += f'<link rel="alternate" hreflang="x-default" href="{url_of("ar", key)}">'
     og_img = PAGE_OG.get("image") or f'{C["base_url"]}/assets/img/og-{L}.jpg'
     og_type = PAGE_OG.get("type", "website")
-    verif = "".join(f'<meta name="{n}" content="{e(C[k])}">' for k, n in (("google_site_verification", "google-site-verification"), ("bing_site_verification", "msvalidate.01"), ("facebook_domain_verification", "facebook-domain-verification")) if C.get(k))
+    verif = "".join(f'<meta name="{n}" content="{e(v)}">' for k, n in (("google_site_verification", "google-site-verification"), ("bing_site_verification", "msvalidate.01"), ("facebook_domain_verification", "facebook-domain-verification")) if (v := verif_code(k)))
     sch = "".join(f'<script type="application/ld+json">{jsonld(s)}</script>' for s in schema)
     return f'''<!doctype html>
 <html lang="{L}" dir="{t["dir"]}">
@@ -201,13 +215,13 @@ def header(L, key):
     for k, label in t["nav"]:
         cur = ' aria-current="page"' if (k == key or (k in ("services", "blog") and key.startswith(k + "/"))) else ""
         links += f'<li><a href="{rel(me, page_path(L, k))}"{cur}>{label}</a></li>'
-    logo = "logo-h.png"
+    logo = "logo-h.webp"
     pg = "page-" + re.sub(r"[^a-z0-9]+", "-", key.split("/")[0])
     return f'''<body data-lang="{L}" class="{pg}">
 <a class="skip" href="#main">{t["skip"]}</a>
 <header class="site-header">
  <div class="wrap hdr">
-  <a class="logo" href="{rel(me, page_path(L, "index"))}" aria-label="{e(t["brand_full"])}"><picture><source media="(max-width:640px)" srcset="{rel(me, "assets/img/logo-icon.png")}"><img src="{rel(me, "assets/img/" + logo)}" alt="{e(t["brand_full"])}" width="212" height="78"></picture><img class="logo-light" src="{rel(me, "assets/img/logo-h-light.png")}" alt="" aria-hidden="true" width="212" height="78"></a>
+  <a class="logo" href="{rel(me, page_path(L, "index"))}" aria-label="{e(t["brand_full"])}"><picture><source media="(max-width:640px)" srcset="{rel(me, "assets/img/logo-icon.webp")}"><img src="{rel(me, "assets/img/" + logo)}" alt="{e(t["brand_full"])}" width="212" height="78"></picture><img class="logo-light" src="{rel(me, "assets/img/logo-h-light.webp")}" alt="" aria-hidden="true" width="212" height="78"></a>
   <nav class="nav" id="nav" aria-label="{t["menu"]}"><ul>{links}</ul>
    <a class="btn btn-teal nav-cta" href="{rel(me, page_path(L, "request"))}">{t["cta_request"]}</a>
   </nav>
@@ -240,7 +254,7 @@ def footer(L, key):
 <footer class="site-footer">
  <div class="wrap fgrid">
   <div class="fcol">
-   <img src="{rel(me, "assets/img/logo-h-light.png")}" alt="{e(t["brand_full"])}" width="212" height="78" loading="lazy">
+   <img src="{rel(me, "assets/img/logo-h-light.webp")}" alt="{e(t["brand_full"])}" width="212" height="78" loading="lazy" decoding="async">
    <p>{t["footer_about"]}</p>
    <div class="social">{soc}</div>
   </div>
@@ -414,6 +428,10 @@ def p_service(L, s):
     fr = "".join(f'<li>{ic("check")}{x}</li>' for x in d["for"])
     from urllib.parse import quote
     msg = (t["f_wa_msg"] + " - " + d["name"])
+    hw = SVC_HOW[L]; sq = SVC_FAQ.get(s["slug"], {}).get(L, [])
+    steps = "".join(f'<li class="reveal"><span class="num">{n}</span><h3>{h}</h3><p>{p}</p></li>' for n, (h, p) in zip(("١٢٣٤" if L == "ar" else "1234"), hw["steps"]))
+    opts = "".join(f'<li>{ic("check")}{x}</li>' for x in hw["opts"])
+    qa = "".join(f'<details class="reveal"><summary><span>{e(q)}</span>{ic("plus", "ic pm")}</summary><p>{e(a)}</p></details>' for q, a in sq)
     body = page_hero(L, me, d["name"], d["intro"], img=s.get("img") or ("family.webp" if s["group"] == "mother" else "hero.webp")) + f'''
 <section class="sec"><div class="wrap svc">
  <div class="svc-main">
@@ -429,6 +447,12 @@ def p_service(L, s):
   </div>
  </aside>
 </div></section>
+<section class="sec sec-soft"><div class="wrap">
+ <header class="shead reveal"><h2>{hw["title"]}</h2></header>
+ <ol class="steps">{steps}</ol>
+ <div class="svc-opts reveal"><h3>{hw["opts_title"]}</h3><ul class="ticks">{opts}</ul><p>{ic("pin")}{hw["area"]}</p></div>
+</div></section>
+<section class="sec"><div class="wrap narrow"><header class="shead reveal"><h2>{hw["faq_title"]}</h2></header><div class="faq">{qa}</div></div></section>
 <section class="sec sec-soft"><div class="wrap"><header class="shead reveal"><h2>{t["other_services"]}</h2></header>{services_grid(L, me, s["slug"])}</div></section>'''
     if L == "ar":
         where = "في الدوحة، قطر" if ("البيت" in d["name"] or "المنزل" in d["name"]) else "في المنزل بالدوحة، قطر"
@@ -438,7 +462,9 @@ def p_service(L, s):
     svc_schema = {"@context": "https://schema.org", "@type": "Service", "name": d["name"], "description": d["intro"],
                   "provider": {"@id": C["base_url"] + "/#org"}, "areaServed": {"@type": "Country", "name": "Qatar"},
                   "serviceType": "Home nursing", "url": url_of(L, key)}
-    return page(L, key, title, d["short"] + " " + t["home_desc"].split(":")[0], body, [svc_schema])
+    schemas = [svc_schema]
+    if sq: schemas.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in sq]})
+    return page(L, key, title, d["short"] + " " + t["home_desc"].split(":")[0], body, schemas)
 
 def p_about(L):
     t = T[L]; me = page_path(L, "about")
@@ -609,7 +635,7 @@ def p_post(L, d):
               "mainEntityOfPage": url_of(L, key), "author": {"@type": "Organization", "name": t["brand_full"], "url": url_of(L, "index")},
               "publisher": {"@id": C["base_url"] + "/#org"}}
     PAGE_OG.clear(); PAGE_OG.update({"image": abs_img, "type": "article"})
-    html = page(L, key, f'{d["title"]} | {t["brand"]}', d.get("description") or d["title"], body, [schema])
+    html = page(L, key, d.get("seo_title") or f'{d["title"]} | {t["brand"]}', d.get("description") or d["title"], body, [schema])
     PAGE_OG.clear()
     return html
 
@@ -618,8 +644,38 @@ DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
 def write(path, html):
     full = os.path.join(OUT, path); os.makedirs(os.path.dirname(full), exist_ok=True)
-    if path.endswith(".html"): html = html.translate(DIGITS)
+    if path.endswith(".html"): html = html.translate(DIGITS).replace(' loading="lazy">', ' loading="lazy" decoding="async">')
     with open(full, "w", encoding="utf-8") as f: f.write(html)
+
+def load_redirects():
+    """Old article links -> new links, saved by the admin when a live article's link changes."""
+    try:
+        data = json.load(open(os.path.join(SRC, "content", "redirects.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    ok = re.compile(r"[a-z0-9-]{1,120}")
+    out = []
+    for r in data if isinstance(data, list) else []:
+        L, a, b = r.get("lang"), str(r.get("from", "")), str(r.get("to", ""))
+        if L in POSTS and ok.fullmatch(a) and ok.fullmatch(b) and a != b and b in POSTS[L] and a not in POSTS[L]:
+            out.append((L, a, b))
+    return out
+
+def write_redirects():
+    """Static redirect pages (work on any host) + an nginx file with real 301s for the Docker/Coolify image."""
+    rules = []
+    for L, a, b in load_redirects():
+        old, new = page_path(L, "blog/" + a), page_path(L, "blog/" + b)
+        target = url_of(L, "blog/" + b)
+        write(old, f'''<!doctype html><html lang="{L}"><head><meta charset="utf-8"><title>{e(POSTS[L][b]["title"])}</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="{e(target)}"><meta http-equiv="refresh" content="0; url={e(rel(old, new))}">
+</head><body><a href="{e(rel(old, new))}">{e(POSTS[L][b]["title"])}</a></body></html>''')
+        o, n = "/" + old, "/" + new
+        for src in (o, o[:-5] if o.endswith(".html") else o):
+            rules.append(f"location = {src} {{ return 301 {n}; }}")
+    conf = os.path.join(os.path.dirname(os.path.abspath(OUT)), "nginx-redirects.conf")
+    with open(conf, "w", encoding="utf-8") as f:
+        f.write("# generated by build.py from content/redirects.json\n" + "\n".join(rules) + ("\n" if rules else ""))
 
 def main():
     if os.path.exists(OUT): shutil.rmtree(OUT)
@@ -636,6 +692,7 @@ def main():
         for d in POSTS[L].values(): pages["blog/" + d["slug"]] = p_post(L, d)
         for k, h in pages.items(): write(page_path(L, k), h)
         keys += [k for k in pages if k not in keys]
+    write_redirects()
     write("404.html", p_404("ar").replace('<meta charset="utf-8">', f'<meta charset="utf-8">\n<base href="{C["base_url"]}/">', 1))
     # sitemap + robots
     today = datetime.date.today().isoformat()

@@ -5,7 +5,7 @@
 (function () {
   "use strict";
   var REPO = "Ahmedtalaat2/daralamana-site", BRANCH = "main";
-  var AUTH_FILE = "static/admin/auth.json", CFG_FILE = "static/assets/js/config.js", IMG_DIR = "static/assets/img/blog";
+  var AUTH_FILE = "static/admin/auth.json", CFG_FILE = "static/assets/js/config.js", IMG_DIR = "static/assets/img/blog", REDIR_FILE = "content/redirects.json";
   var API = window.GH_API || "https://api.github.com", UMAMI_API = window.UMAMI_API || "https://api.umami.is/v1";
   var KEY = "dar-admin", ITER = 600000;
   var SITE = new URL("../", location.href).href;            // site root
@@ -34,7 +34,8 @@
     quote: '<path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6"/>',
     phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
     rocket: '<path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2M9 12l3 3M14.5 4.5C17 2 21 3 21 3s1 4-1.5 6.5L13 16l-5-5z"/>',
-    article: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'
+    article: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
   };
   function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n] || "") + "</svg>"; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -233,7 +234,7 @@
 
   /* ---------- layout ---------- */
   function shell(active, inner) {
-    var tabs = [["", "home", "Dashboard"], ["posts", "posts", "Articles"]];
+    var tabs = [["", "home", "Dashboard"], ["posts", "posts", "Articles"], ["settings", "gear", "Settings"]];
     function links() { return tabs.map(function (x) { return '<a href="#/' + x[0] + '" class="' + (active === x[0] ? "on" : "") + '">' + ic(x[1]) + "<span>" + x[2] + "</span></a>"; }).join(""); }
     var logo = '<span class="logo-chip"><img src="../assets/img/logo-icon.png" alt=""></span>';
     var menuItems =
@@ -550,7 +551,8 @@
         var c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
         var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        c.toBlob(function (b) { res(b && b.size < file.size * 1.1 ? b : file); }, "image/jpeg", 0.84);
+        var done = function (b) { res(b && b.size < file.size * 1.1 ? b : file); };
+        c.toBlob(function (b) { if (b && b.type === "image/webp") done(b); else c.toBlob(done, "image/jpeg", 0.84); }, "image/webp", 0.82);
       };
       img.onerror = function () { URL.revokeObjectURL(url); res(file); };
       img.src = url;
@@ -616,8 +618,10 @@
         (orig ? '<p style="margin:0 0 12px">Language: <span class="tag">' + LANGS[E.lang] + "</span></p>" : '<div class="seg" id="e-lang" style="margin-bottom:14px"><button type="button" data-l="ar">Arabic</button><button type="button" data-l="en">English</button></div>') +
         '<label class="fld"><span>Publish date</span><input class="inp" type="date" id="e-date" value="' + esc(String(d.date || today()).slice(0, 10)) + '"></label>' +
         '<label class="switch"><span>Draft (hidden from the website)</span><input type="checkbox" id="e-draft"' + (d.draft ? " checked" : "") + "></label>" +
-        '<details class="adv" style="margin-top:14px"><summary>Article link</summary><label class="fld" style="margin:10px 0 0"><input class="inp ltr" id="e-slug" dir="ltr" placeholder="how-to-prepare-home" value="' + esc(d.slug || "") + '">' +
-        '<small>Small English letters, numbers and dashes only. It is made from the title for you. Use the same link for the Arabic article and its English version.</small><small dir="ltr" id="e-url" style="word-break:break-all"></small></label></details>' +
+        '<details class="adv" style="margin-top:14px"' + (d.seo_title ? " open" : "") + '><summary>Google settings (SEO)</summary>' +
+        '<label class="fld" style="margin:10px 0 0"><span>Google title <em class="count" id="e-scount"></em></span><input class="inp" id="e-seo" maxlength="90" placeholder="Leave empty to use the article title" value="' + esc(d.seo_title || "") + '"><small>The blue title in Google results. Best under 60 characters.</small></label>' +
+        '<label class="fld" style="margin:10px 0 0"><span>Article link</span><input class="inp ltr" id="e-slug" dir="ltr" placeholder="how-to-prepare-home" value="' + esc(d.slug || "") + '">' +
+        '<small>Small English letters, numbers and dashes only. It is made from the title for you. Use the same link for the Arabic article and its English version. If you change the link of a live article, the old link sends visitors to the new one automatically.</small><small dir="ltr" id="e-url" style="word-break:break-all"></small></label></details>' +
         "</div></aside></div>" +
         '<div class="ed-bar"><button class="btn" data-save="draft">Draft</button><button class="btn pri" data-save="pub">' + ic("rocket") + (orig && !orig.d.draft ? "Save" : "Publish") + "</button></div>";
 
@@ -627,10 +631,12 @@
       setLang(E.lang);
       drawCover();
       var dirty = function () { S.dirty = true; };
-      ["#e-title", "#e-desc", "#e-alt", "#e-date", "#e-draft"].forEach(function (s) { $(s).addEventListener("input", dirty); $(s).addEventListener("change", dirty); });
+      ["#e-title", "#e-desc", "#e-alt", "#e-date", "#e-draft", "#e-seo"].forEach(function (s) { $(s).addEventListener("input", dirty); $(s).addEventListener("change", dirty); });
       body.addEventListener("input", dirty);
       $("#e-title").addEventListener("input", function () { if (!E.slugTouched) $("#e-slug").value = slugify(this.value); showUrl(); });
       $("#e-slug").addEventListener("input", function () { E.slugTouched = true; S.dirty = true; showUrl(); });
+      var sc = function () { var n = $("#e-seo").value.trim().length; $("#e-scount").textContent = n ? n + " / 60" : ""; $("#e-scount").style.color = n > 60 ? "#C0392B" : ""; };
+      $("#e-seo").addEventListener("input", sc); sc();
       $("#e-desc").addEventListener("input", countDesc); countDesc(); showUrl();
       if ($("#e-lang")) $$("#e-lang button").forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); S.dirty = true; showUrl(); }; });
       $("#e-cover").onclick = $("#e-cover-pick").onclick = function () { pickImage(function (f) { shrink(f, 1600).then(function (b) { E.coverBlob = b; E.cover = URL.createObjectURL(b); S.dirty = true; drawCover(); }); }); };
@@ -754,6 +760,7 @@
       if (orig) Object.keys(orig.d).forEach(function (k) { d[k] = orig.d[k]; });
       d.title = title; d.slug = slug; d.date = $("#e-date").value || today(); d.description = desc;
       d.image = image; d.image_alt = $("#e-alt").value.trim(); d.body = htmlToMd(body); d.draft = !!asDraft;
+      d.seo_title = $("#e-seo").value.trim(); if (!d.seo_title) delete d.seo_title;
       if (orig && !orig.d.draft && !asDraft) d.updated = today(); else delete d.updated;
       if (!d.image) delete d.image; if (!d.image_alt) delete d.image_alt;
       var path = "content/blog/" + L + "/" + slug + ".json", json = JSON.stringify(d, null, 2) + "\n";
@@ -762,6 +769,7 @@
       return putFile(path, textB64(json), msg, same ? orig.sha : undefined).then(function (sha) {
         var rec = { lang: L, path: path, sha: sha, d: d };
         var after = orig && !same ? delFile(orig.path, orig.sha, "Move article: " + orig.d.slug + " -> " + slug) : Promise.resolve();
+        if (orig && !same && !orig.d.draft) after = after.then(function () { return addRedirect(L, orig.d.slug, slug); });
         return after.then(function () {
           S.posts = sortPosts((S.posts || []).filter(function (p) { return p !== orig; }).concat([rec]));
           S.dirty = false;
@@ -773,6 +781,78 @@
       btns.forEach(function (b) { b.disabled = false; });
       toast(e && e.status === 422 ? "Another article already uses this link. Change the article link and try again." : e && e.status === 409 ? "This article was changed somewhere else. Open it again and retry." : "Couldn’t save. Check your internet and try again.", true, 6000);
     });
+  }
+
+  /* ---------- redirects (old article link -> new link) ---------- */
+  function addRedirect(L, from, to) {
+    if (!from || from === to) return Promise.resolve();
+    return getFile(REDIR_FILE).then(function (f) {
+      var list = []; try { list = f ? JSON.parse(f.text) : []; } catch (e) { list = []; }
+      if (!Array.isArray(list)) list = [];
+      list = list.filter(function (r) { return !(r.lang === L && r.from === to); });             // new link is live again
+      list.forEach(function (r) { if (r.lang === L && r.to === from) r.to = to; });              // keep chains short
+      if (!list.some(function (r) { return r.lang === L && r.from === from; })) list.push({ lang: L, from: from, to: to, date: today() });
+      return putFile(REDIR_FILE, textB64(JSON.stringify(list, null, 2) + "\n"), "Redirect old article link: " + from + " -> " + to, f && f.sha);
+    }).catch(function () { toast("The article moved, but the old link could not be redirected. Try saving again.", true, 6000); });
+  }
+
+  /* ---------- settings: tracking + verification codes (IDs only) ---------- */
+  var SETTINGS = [
+    ["Google", [
+      ["GA4_ID", "Google Analytics 4 ID", "G-XXXXXXXXXX", /^G-[A-Z0-9]{4,20}$/],
+      ["GOOGLE_ADS_ID", "Google Ads ID", "AW-123456789", /^AW-\d{6,15}$/],
+      ["GOOGLE_ADS_LEAD_LABEL", "Google Ads conversion label: form request", "AbC-D_efG123", /^[A-Za-z0-9_-]{4,40}$/],
+      ["GOOGLE_ADS_CONTACT_LABEL", "Google Ads conversion label: WhatsApp or call", "AbC-D_efG123", /^[A-Za-z0-9_-]{4,40}$/],
+      ["GTM_ID", "Google Tag Manager ID (optional)", "GTM-XXXXXXX", /^GTM-[A-Z0-9]{4,12}$/],
+      ["GOOGLE_SITE_VERIFICATION", "Google Search Console verification code", "the content=\"...\" value only", /^[A-Za-z0-9_-]{10,100}$/]]],
+    ["Meta (Facebook + Instagram)", [
+      ["META_PIXEL_ID", "Meta Pixel ID", "123456789012345", /^\d{6,20}$/],
+      ["FACEBOOK_DOMAIN_VERIFICATION", "Meta domain verification code", "the content=\"...\" value only", /^[A-Za-z0-9_-]{10,100}$/]]],
+    ["Other", [
+      ["SNAP_PIXEL_ID", "Snapchat Pixel ID", "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", /^[a-f0-9-]{20,40}$/i],
+      ["TIKTOK_PIXEL_ID", "TikTok Pixel ID", "CXXXXXXXXXXXXXXXXXXX", /^[A-Z0-9]{10,30}$/i],
+      ["BING_SITE_VERIFICATION", "Bing Webmaster verification code", "the content=\"...\" value only", /^[A-Za-z0-9_-]{10,100}$/]]]
+  ];
+  function cfgGet(t, k) { var m = t.match(new RegExp("\\b" + k + ':\\s*"([^"]*)"')); return m ? m[1] : ""; }
+  function cfgSet(t, k, v) {
+    var re = new RegExp("(\\b" + k + ':\\s*)"[^"]*"');
+    if (re.test(t)) return t.replace(re, '$1"' + v + '"');
+    return t.replace(/(window\.SITE_CONFIG\s*=\s*\{\s*\n)/, '$1  ' + k + ': "' + v + '",\n');
+  }
+  function viewSettings() {
+    shell("settings", loadingHtml());
+    getFile(CFG_FILE).then(function (f) {
+      if (!f) throw new Error("no config");
+      var html = '<div class="h"><div><h1>Settings</h1><p>Paste only the ID or code, not the full script. The website adds the right script by itself. Leave a box empty to turn that tool off.</p></div></div>';
+      SETTINGS.forEach(function (g) {
+        html += '<div class="card" style="margin-bottom:16px"><h2>' + esc(g[0]) + '</h2>' + g[1].map(function (x) {
+          return '<label class="fld"><span>' + esc(x[1]) + '</span><input class="inp ltr" dir="ltr" data-k="' + x[0] + '" placeholder="' + esc(x[2]) + '" value="' + esc(cfgGet(f.text, x[0])) + '" autocomplete="off" spellcheck="false"><small class="err" data-e="' + x[0] + '"></small></label>';
+        }).join("") + "</div>";
+      });
+      html += '<div class="card"><p class="muted" style="margin-top:0">Changes reach the website in about 1 minute after you save.</p><button class="btn pri" id="s-save">Save settings</button></div>';
+      $("#main").innerHTML = html;
+      $$("[data-k]").forEach(function (i) { i.addEventListener("input", function () { S.dirty = true; }); });
+      $("#s-save").onclick = function () {
+        var btn = this, bad = false, vals = {};
+        SETTINGS.forEach(function (g) { g[1].forEach(function (x) {
+          var inp = $('[data-k="' + x[0] + '"]'), v = inp.value.trim().replace(/^["']|["']$/g, ""), e = $('[data-e="' + x[0] + '"]');
+          if (x[0] === "GA4_ID" || x[0] === "GTM_ID" || x[0] === "GOOGLE_ADS_ID") v = v.toUpperCase();
+          inp.value = v; e.textContent = "";
+          if (v && !x[3].test(v)) { e.textContent = "This doesn’t look right. Example: " + x[2]; bad = true; }
+          vals[x[0]] = v;
+        }); });
+        if (bad) { toast("Please fix the boxes marked in red.", true); return; }
+        btn.disabled = true; toast("Saving...", false, 0);
+        getFile(CFG_FILE).then(function (f2) {
+          var t = f2.text; Object.keys(vals).forEach(function (k) { t = cfgSet(t, k, vals[k]); });
+          return t === f2.text ? null : putFile(CFG_FILE, textB64(t), "Update tracking settings", f2.sha);
+        }).then(function (r) {
+          S.dirty = false; btn.disabled = false;
+          window.SITE_CONFIG = window.SITE_CONFIG || {}; Object.keys(vals).forEach(function (k) { window.SITE_CONFIG[k] = vals[k]; });
+          toast(r === null ? "Nothing changed." : "Saved ✓ The website updates in about 1 minute.", false, 4500);
+        }).catch(function () { btn.disabled = false; toast("Couldn’t save. Check your internet and try again.", true, 6000); });
+      };
+    }).catch(function () { $("#main").innerHTML = '<div class="card empty">Can’t load the settings right now. Check your internet and try again.</div>'; });
   }
 
   /* ---------- password + visitor counter ---------- */
@@ -887,6 +967,7 @@
     if (h === "new") viewEditor();
     else if ((m = h.match(/^edit\/(ar|en)\/(.+)$/))) viewEditor(m[1], decodeURIComponent(m[2]));
     else if (h === "posts") viewPosts();
+    else if (h === "settings") viewSettings();
     else viewDash();
   }
   window.addEventListener("hashchange", function () {

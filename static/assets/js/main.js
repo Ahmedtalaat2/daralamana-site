@@ -119,7 +119,7 @@
         f.querySelector(".wz-nav").hidden = true; f.querySelector(".wz-top").hidden = true;
         f.querySelector(".wz-fail").hidden = true;
         f.querySelector(".wz-done").hidden = false;
-        if (window.track) window.track("lead", { service: data.service, channel: "form" });
+        if (window.track) window.track("lead", { channel: "form" });  // no service or health details go to ad tools
       } else {
         var fail = f.querySelector(".wz-fail"); fail.hidden = false;
         fail.querySelector(".wz-open").href = url;
