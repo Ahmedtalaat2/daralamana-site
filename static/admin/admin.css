@@ -496,3 +496,8 @@ html[dir="rtl"] .colm { padding: 26px 20px 48px 36px; }
 .search input { padding: 0; padding-inline-end: 12px; }
 .side > .nav a.on { width: auto; }
 .btab .go { display: none; }
+/* v7: sidebar follows the language: Arabic on the right, English on the left */
+html[dir="rtl"] .side { left: auto; right: 0; }
+html[dir="rtl"] .colm { margin-left: 0; margin-right: 272px; }
+@media (max-width: 1100px) { html[dir="rtl"] .colm { margin-right: 236px; } }
+@media (max-width: 860px) { html[dir="rtl"] .colm { margin-right: 0; } }
