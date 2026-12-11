@@ -19,6 +19,14 @@
   onScroll(); window.addEventListener("scroll", onScroll, { passive: true });
 
   // ---- القائمة في الموبايل ----
+  // language dropdown
+  d.querySelectorAll(".ldd").forEach(function (dd) {
+    var b = dd.querySelector(".ldd-btn");
+    function set(o) { dd.classList.toggle("open", o); b.setAttribute("aria-expanded", o); }
+    b.addEventListener("click", function (ev) { ev.stopPropagation(); set(!dd.classList.contains("open")); });
+    d.addEventListener("click", function (ev) { if (!dd.contains(ev.target)) set(false); });
+    d.addEventListener("keydown", function (ev) { if (ev.key === "Escape") set(false); });
+  });
   var burger = d.querySelector(".burger"), nav = d.getElementById("nav");
   if (burger) burger.addEventListener("click", function () {
     var open = burger.getAttribute("aria-expanded") !== "true";
@@ -26,7 +34,7 @@
   });
 
   // ---- حفظ اختيار اللغة ----
-  d.querySelectorAll(".lang").forEach(function (a) {
+  d.querySelectorAll(".ldd-menu a").forEach(function (a) {
     a.addEventListener("click", function () { try { localStorage.setItem("lang", a.getAttribute("hreflang")); } catch (e) {} });
   });
 
