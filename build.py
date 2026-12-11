@@ -494,7 +494,7 @@ def quick_card(L, me):
     <label class="qf qf-wide"><span>{t["qk_service"]} <i>*</i></span><select name="service" required><option value="">{t["qk_choose"]}</option>{opts}</select></label>
     <label class="qf qf-wide"><span>{t["qk_area"]}</span><input type="text" name="area" maxlength="80" placeholder="{e(t["f_area_ph"])}" autocomplete="address-level2"></label>
     <p class="err" hidden role="alert"></p>
-    <button type="submit" class="btn btn-teal btn-lg qk-send" data-sending="{e(t["f_sending"])}">{t["cta_request"]}{ic("chev", "ic chev")}</button>
+    <button type="submit" class="btn btn-lg qk-send" data-sending="{e(t["f_sending"])}">{t["cta_request"]}{ic("chev", "ic chev")}</button>
     <p class="qk-note">{ic("shield")}<span>{t["qk_note"]}</span></p>
     <a class="qk-wa" href="{wa_link(L)}" target="_blank" rel="noopener" data-track="whatsapp">{WA}{t["qk_wa"]}</a>
    </div>
