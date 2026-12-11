@@ -45,6 +45,51 @@
     if (a && window.track) window.track(a.dataset.track, { page: location.pathname });
   });
 
+  // ---- كارت الحجز السريع في الهيرو (اسم، جوال، خدمة، منطقة → n8n) ----
+  (function () {
+    var q = d.getElementById("quick");
+    if (!q) return;
+    var openedAt = Date.now(), sent = 0, started = false, labels = JSON.parse(q.dataset.labels);
+    var err = q.querySelector(".err"), btn = q.querySelector(".qk-send");
+    function v(n) { var el = q.querySelector('[name="' + n + '"]'); if (!el) return ""; if (el.tagName === "SELECT") return el.value ? el.options[el.selectedIndex].text : ""; return el.value.trim(); }
+    q.addEventListener("input", function () { if (!started && window.track) { started = true; window.track("form_start", { page: location.pathname }); } });
+    q.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var miss = false;
+      q.querySelectorAll("[required]").forEach(function (el) { var bad = !el.value.trim(); el.classList.toggle("bad", bad); if (bad) miss = true; });
+      var digits = v("phone").replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/[\s\-+()]/g, "");
+      var phoneBad = !miss && !/^\d{8,15}$/.test(digits);
+      if (phoneBad) q.querySelector('[name="phone"]').classList.add("bad");
+      if (miss || phoneBad) { err.hidden = false; err.textContent = miss ? q.dataset.required : q.dataset.phoneBad; return; }
+      err.hidden = true;
+      var hp = q.querySelector('[name="website"]');
+      if ((hp && hp.value) || Date.now() - openedAt < 3000 || sent >= 3) return;
+      sent++;
+      var lines = [q.dataset.intro, ""];
+      ["service", "area", "name", "phone"].forEach(function (k) { var x = v(k); if (x) lines.push("• " + labels[k] + ": " + x); });
+      var url = "https://wa.me/" + q.dataset.wa + "?text=" + encodeURIComponent(lines.join("\n"));
+      var data = { source: "website", form: "hero", lang_site: d.documentElement.lang, page: location.pathname, sent_at: new Date().toISOString() };
+      ["service", "who", "area", "lang", "when", "name", "phone", "notes"].forEach(function (k) { data[k] = String(v(k)).slice(0, 600); });
+      var label = btn.innerHTML; btn.disabled = true; btn.textContent = btn.dataset.sending || "...";
+      function finish(ok) {
+        btn.disabled = false; btn.innerHTML = label;
+        if (ok) {
+          q.querySelector(".qk-form").hidden = true; q.querySelector(".qk-fail").hidden = true; q.querySelector(".qk-done").hidden = false;
+          if (window.track) window.track("lead", { channel: "form" });  // no service or health details go to ad tools
+        } else {
+          var fail = q.querySelector(".qk-fail"); q.querySelector(".qk-form").hidden = true; fail.hidden = false; fail.querySelector(".qk-open").href = url;
+        }
+      }
+      var hook = (window.SITE_CONFIG || {}).N8N_LEAD_WEBHOOK;
+      if (!hook || !window.fetch) { finish(false); return; }
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+      fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { clearTimeout(timer); finish(r.ok); })
+        .catch(function () { clearTimeout(timer); finish(false); });
+    });
+  })();
+
   // ---- فورم الطلب (٣ خطوات ← واتساب) ----
   var f = d.getElementById("wizard");
   if (!f) return;

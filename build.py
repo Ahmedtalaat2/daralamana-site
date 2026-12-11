@@ -368,10 +368,7 @@ def p_home(L):
   <div class="hv-in">
    <h1>{t["hero_title"]}</h1>
    <div class="hv-sub"><p>{t["hero_text"]}</p></div>
-   <div class="ctas hv-ctas">
-    <a class="btn btn-light btn-lg" href="{rel(me, page_path(L, "request"))}" data-track="request_click">{t["cta_request"]}{ic("chev", "ic chev")}</a>
-    <a class="btn btn-wa btn-lg" href="{wa_link(L)}" target="_blank" rel="noopener" data-track="whatsapp">{WA}{t["cta_whatsapp"]}</a>
-   </div>
+   {quick_card(L, me)}
   </div>
   <ul class="hv-stats">{stats}</ul>
  </div>
@@ -483,6 +480,27 @@ def p_about(L):
 <section class="sec"><div class="wrap"><header class="shead reveal"><h2>{t["steps_title"]}</h2></header><ol class="steps">{steps}</ol></div></section>
 {band(L, me)}'''
     return page(L, "about", f'{t["about_title"]} | {t["brand"]}', t["about_story"], body)
+
+def quick_card(L, me):
+    """Short booking form in the home hero: name, mobile, service, area. Sends to the same n8n lead webhook as the full form."""
+    t = T[L]
+    opts = "".join(f'<option value="{s["slug"]}">{e(s[L]["name"])}</option>' for s in SERVICES) + f'<option value="other">{e(t["f_other"])}</option>'
+    return f'''<form class="qk" id="quick" novalidate data-wa="{C["whatsapp"]}" data-intro="{e(t["f_wa_msg"])}" data-labels='{e(json.dumps(t["f_labels"], ensure_ascii=False))}' data-required="{e(t["f_required"])}" data-phone-bad="{e(t["f_phone_bad"])}">
+   <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+   <div class="qk-form">
+    <h2>{t["qk_title"]}</h2><p class="qk-lead">{t["qk_text"]}</p>
+    <label class="qf"><span>{t["qk_name"]} <i>*</i></span><input type="text" name="name" required maxlength="80" autocomplete="name"></label>
+    <label class="qf"><span>{t["qk_phone"]} <i>*</i></span><input type="tel" name="phone" required maxlength="20" inputmode="tel" dir="ltr" placeholder="5XXX XXXX" autocomplete="tel"></label>
+    <label class="qf qf-wide"><span>{t["qk_service"]} <i>*</i></span><select name="service" required><option value="">{t["qk_choose"]}</option>{opts}</select></label>
+    <label class="qf qf-wide"><span>{t["qk_area"]}</span><input type="text" name="area" maxlength="80" placeholder="{e(t["f_area_ph"])}" autocomplete="address-level2"></label>
+    <p class="err" hidden role="alert"></p>
+    <button type="submit" class="btn btn-teal btn-lg qk-send" data-sending="{e(t["f_sending"])}">{t["cta_request"]}{ic("chev", "ic chev")}</button>
+    <p class="qk-note">{ic("shield")}<span>{t["qk_note"]}</span></p>
+    <a class="qk-wa" href="{wa_link(L)}" target="_blank" rel="noopener" data-track="whatsapp">{WA}{t["qk_wa"]}</a>
+   </div>
+   <div class="qk-done" hidden role="status"><span class="done-ic">{ic("check")}</span><h2>{t["f_done_title"]}</h2><p>{t["f_done_text"]}</p></div>
+   <div class="qk-fail" hidden role="alert"><h2>{t["f_fail_title"]}</h2><p>{t["f_fail_text"]}</p><a class="btn btn-wa btn-lg qk-open" href="#" target="_blank" rel="noopener" data-track="whatsapp">{WA}{t["cta_whatsapp"]}</a></div>
+  </form>'''
 
 def wizard(L):
     t = T[L]
