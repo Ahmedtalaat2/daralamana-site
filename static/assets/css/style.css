@@ -1268,3 +1268,54 @@ html body main .svc-opts h3{font-size:clamp(1.0625rem,1.6vw,1.176rem);margin:0 0
 .svc-opts .ticks li{display:flex;align-items:center;gap:8px}
 .svc-opts>p{display:flex;gap:8px;align-items:flex-start;margin:0;color:var(--muted)}
 .svc-opts>p .ic{flex:0 0 auto;width:20px;height:20px;margin-top:4px;color:var(--teal)}
+
+/* ================= v14 (2026-12-11): quick booking card in the home hero ================= */
+.qk{position:relative;z-index:2;background:#fff;color:var(--ink,#1F1838);border-radius:24px;padding:24px;max-width:480px;
+  box-shadow:0 30px 60px -28px rgba(20,10,50,.55),0 2px 0 rgba(255,255,255,.6) inset;text-align:start}
+.qk-form{display:grid;grid-template-columns:1fr 1fr;gap:12px 12px}
+.qk h2{grid-column:1/-1;margin:0;font-size:1.25rem;line-height:1.35;color:#3A2A68}
+.qk-lead{grid-column:1/-1;margin:-6px 0 4px;font-size:.875rem;line-height:1.65;color:#5E5878}
+.qf{display:flex;flex-direction:column;gap:6px;min-width:0}
+.qf-wide{grid-column:1/-1}
+.qf>span{font-size:.8125rem;font-weight:600;color:#2A1F4D}
+.qf>span i{color:#C0392B;font-style:normal}
+.qf input,.qf select{width:100%;height:48px;border:1.5px solid #E4DDF3;border-radius:14px;background:#F6F3FC;padding:0 14px;font:inherit;font-size:1rem;color:#1F1838;outline:none;transition:.15s;-webkit-appearance:none;appearance:none}
+.qf select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235440A2' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:18px;background-position:left 14px center;padding-inline-end:40px;cursor:pointer}
+html[dir=ltr] .qf select{background-position:right 14px center}
+.qf input::placeholder{color:#A39DB8}
+.qf input:focus,.qf select:focus{border-color:#7660C2;background:#fff;box-shadow:0 0 0 4px rgba(118,96,194,.15)}
+.qf .bad{border-color:#D64545;background:#FDF3F3}
+.qk .err{grid-column:1/-1;margin:0;color:#C0392B;font-size:.8125rem}
+.qk-send{grid-column:1/-1;width:100%;justify-content:center;margin-top:4px}
+.qk-note{grid-column:1/-1;display:flex;gap:8px;align-items:flex-start;margin:2px 0 0;font-size:.75rem;line-height:1.55;color:#6E6887}
+.qk-note .ic{width:15px;height:15px;flex:none;margin-top:2px;color:#7660C2}
+.qk-wa{grid-column:1/-1;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:.875rem;font-weight:600;color:#3A2A68;text-decoration:none;padding:4px}
+.qk-wa .ic{width:18px;height:18px;color:#1FA855}
+.qk-wa:hover{text-decoration:underline}
+.qk-done,.qk-fail{text-align:center;padding:12px 4px}
+.qk-done h2,.qk-fail h2{font-size:1.2rem;color:#3A2A68;margin:10px 0 6px}
+.qk-done p,.qk-fail p{font-size:.9rem;color:#5E5878;line-height:1.7;margin:0 0 12px}
+.qk-done .done-ic{display:inline-flex;width:56px;height:56px;border-radius:50%;align-items:center;justify-content:center;background:#EEE8FB;color:#5440A2}
+.hv-in .hv-sub{margin-bottom:1.25em}
+@media (min-width:821px){
+  .hv-in{width:min(560px,44%)}
+  .hv-sub p{max-width:540px}
+  .hv-badge{display:none}
+}
+@media (min-width:1101px) and (max-height:820px){
+  .hv-in{padding-top:calc(var(--hh) + 20px)}
+  .hv-sub p{font-size:1rem;line-height:1.7}
+}
+@media (max-width:820px){
+  .qk{max-width:none;margin:4px 0 6px;padding:20px 18px;border-radius:22px}
+  .qk h2{font-size:1.125rem}
+  .qf input,.qf select{height:50px}
+}
+@media (max-width:340px){.qk-form{grid-template-columns:1fr}.qf{grid-column:1/-1}}
+@media (min-width:821px){
+  .qk .qf-wide{grid-column:auto}
+  .qk{padding:22px 24px 16px}
+  .qk-lead{margin-bottom:0}
+  .qk-wa{padding:0}
+  .hv-in{padding-top:calc(var(--hh) + 24px);padding-bottom:24px}
+}
