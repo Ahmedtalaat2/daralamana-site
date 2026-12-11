@@ -1606,3 +1606,6 @@ html body .ph2 .wrap.ph-in{justify-content:flex-end!important;min-height:380px!i
 @media (min-width:1101px){html body .hv-in h1{white-space:normal!important;max-width:min(410px,29vw)!important;text-wrap:balance}
   html body .hv-sub p{max-width:min(410px,29vw)!important}}
 @media (min-width:1101px){html body .hv-box{min-height:100svh}}
+
+/* v30: phone map half height (Ahmed) */
+@media (max-width:640px){html body .mapbox{min-height:0!important}html body .mapbox iframe{height:190px!important}}
