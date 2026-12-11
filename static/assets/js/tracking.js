@@ -55,12 +55,19 @@
   // مابنبعتش أي بيانات شخصية أو صحية للأدوات دي (اسم الصفحة والخدمة بس).
   window.track = function (name, data) {
     // only the page and the channel are sent; never names, phone numbers, services or health details
-    data = { page: (data && data.page) || location.pathname, channel: (data && data.channel) || "" };
+    data = { page: (data && data.page) || location.pathname, channel: (data && data.channel) || "", lang: d.documentElement.lang || "" };
     var contact = name === "whatsapp" || name === "call";
+    // standard GA4 names: click_whatsapp, click_call, generate_lead, view_service, form_start
+    var ga = { whatsapp: "click_whatsapp", call: "click_call", lead: "generate_lead" }[name] || name;
+    // the same event from the same element can't fire twice within 1.5s (double taps)
+    var key = name + "|" + data.page, now = Date.now();
+    window.__daLast = window.__daLast || {};
+    if (window.__daLast[key] && now - window.__daLast[key] < 1500) return;
+    window.__daLast[key] = now;
     try {
-      dataLayer.push({ event: "da_" + name, da_page: data.page, da_channel: data.channel });  // لـ GTM
+      dataLayer.push({ event: "da_" + name, da_event: ga, da_page: data.page, da_channel: data.channel, da_lang: data.lang });  // لـ GTM
       if (window.gtag) {
-        gtag("event", name === "lead" ? "generate_lead" : name, data);
+        gtag("event", ga, data);
         if (ADS && name === "lead" && c.GOOGLE_ADS_LEAD_LABEL) gtag("event", "conversion", { send_to: ADS + "/" + c.GOOGLE_ADS_LEAD_LABEL });
         if (ADS && contact && c.GOOGLE_ADS_CONTACT_LABEL) gtag("event", "conversion", { send_to: ADS + "/" + c.GOOGLE_ADS_CONTACT_LABEL });
       }
@@ -71,7 +78,11 @@
       }
       if (window.snaptr) snaptr("track", name === "lead" ? "SIGN_UP" : contact ? "CUSTOM_EVENT_1" : "CUSTOM_EVENT_2", data);
       if (window.ttq) ttq.track(name === "lead" ? "SubmitForm" : contact ? "Contact" : "ClickButton", data);
-      if (window.umami && umami.track) umami.track(name, data);
+      if (window.umami && umami.track) umami.track(ga, data);
     } catch (e) {}
   };
+  // view_service: once per service page load (the page path names the service; nothing personal)
+  d.addEventListener("DOMContentLoaded", function () {
+    if (/\/services\/[^/]+\.html$/.test(location.pathname)) window.track("view_service", { page: location.pathname });
+  });
 })();
