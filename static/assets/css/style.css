@@ -1450,3 +1450,23 @@ html body #quick.qk{background:linear-gradient(150deg,rgba(84,64,162,.55),rgba(4
 html:not(.scrolled) .page-index .ldd-btn{color:#fff}
 html:not(.scrolled) .page-index .ldd-btn:hover,html:not(.scrolled) .page-index .ldd.open .ldd-btn{background:rgba(255,255,255,.14)}
 @media (max-width:640px){.ldd-cur{display:none}.ldd-btn{padding:.45em .55em}}
+
+/* v22 (2026-12-11): phone hero - less crowded, more breathing room */
+@media (max-width:640px){
+  html body .site-header .fontsize{display:none}
+  html body .site-header .logo img{height:44px;width:auto}
+  html body .hv-in{padding-top:calc(var(--hh) + 36px)!important;padding-bottom:8px}
+  html body .hv-in h1{font-size:1.6rem!important;line-height:1.35;margin:0 0 14px}
+  html body .hv-sub p{font-size:.94rem!important;line-height:1.75;max-width:30ch;margin-inline:auto;opacity:.92}
+  html body #quick.qk{margin-top:32px;padding:22px 20px!important;border-radius:22px}
+  html body #quick .qk-form{gap:16px 12px!important}
+  html body #quick h2{font-size:1.1rem;margin:0 0 4px}
+  html body #quick .qf span{font-size:.82rem;margin-bottom:6px}
+  html body #quick input,html body #quick select{min-height:46px;height:46px;font-size:.95rem}
+  html body #quick .qf:has(input[name=area]){display:none}
+  html body #quick .qk-send{min-height:50px;margin-top:6px}
+  html body #quick .qk-note{font-size:.76rem;margin-top:12px}
+  html body .hv-stats{margin-top:36px}
+  html body .dock a{width:52px!important;height:52px!important}
+  html body .dock a .ic{width:24px;height:24px}
+}
