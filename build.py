@@ -223,7 +223,6 @@ def header(L, key):
  <div class="wrap hdr">
   <a class="logo" href="{rel(me, page_path(L, "index"))}" aria-label="{e(t["brand_full"])}"><picture><source media="(max-width:640px)" srcset="{rel(me, "assets/img/logo-icon.webp")}"><img src="{rel(me, "assets/img/" + logo)}" alt="{e(t["brand_full"])}" width="212" height="78"></picture><img class="logo-light" src="{rel(me, "assets/img/logo-h-light.webp")}" alt="" aria-hidden="true" width="212" height="78"></a>
   <nav class="nav" id="nav" aria-label="{t["menu"]}"><ul>{links}</ul>
-   <a class="btn btn-teal nav-cta" href="{rel(me, page_path(L, "request"))}">{t["cta_request"]}</a>
   </nav>
   <div class="tools">
    <div class="fontsize" dir="ltr" role="group" aria-label="{t["font_bigger"]}">
@@ -488,7 +487,7 @@ def quick_card(L, me):
     return f'''<form class="qk" id="quick" novalidate data-wa="{C["whatsapp"]}" data-intro="{e(t["f_wa_msg"])}" data-labels='{e(json.dumps(t["f_labels"], ensure_ascii=False))}' data-required="{e(t["f_required"])}" data-phone-bad="{e(t["f_phone_bad"])}">
    <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
    <div class="qk-form">
-    <h2>{t["qk_title"]}</h2><p class="qk-lead">{t["qk_text"]}</p>
+    <h2>{t["qk_title"]}</h2>
     <label class="qf"><span>{t["qk_name"]} <i>*</i></span><input type="text" name="name" required maxlength="80" autocomplete="name"></label>
     <label class="qf"><span>{t["qk_phone"]} <i>*</i></span><input type="tel" name="phone" required maxlength="20" inputmode="tel" dir="ltr" placeholder="5XXX XXXX" autocomplete="tel"></label>
     <label class="qf qf-wide"><span>{t["qk_service"]} <i>*</i></span><select name="service" required><option value="">{t["qk_choose"]}</option>{opts}</select></label>
@@ -496,7 +495,6 @@ def quick_card(L, me):
     <p class="err" hidden role="alert"></p>
     <button type="submit" class="btn btn-lg qk-send" data-sending="{e(t["f_sending"])}">{t["cta_request"]}{ic("chev", "ic chev")}</button>
     <p class="qk-note">{ic("shield")}<span>{t["qk_note"]}</span></p>
-    <a class="qk-wa" href="{wa_link(L)}" target="_blank" rel="noopener" data-track="whatsapp">{WA}{t["qk_wa"]}</a>
    </div>
    <div class="qk-done" hidden role="status"><span class="done-ic">{ic("check")}</span><h2>{t["f_done_title"]}</h2><p>{t["f_done_text"]}</p></div>
    <div class="qk-fail" hidden role="alert"><h2>{t["f_fail_title"]}</h2><p>{t["f_fail_text"]}</p><a class="btn btn-wa btn-lg qk-open" href="#" target="_blank" rel="noopener" data-track="whatsapp">{WA}{t["cta_whatsapp"]}</a></div>
