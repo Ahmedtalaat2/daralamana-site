@@ -13,43 +13,95 @@
   var TZ = (function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Qatar"; } catch (e) { return "Asia/Qatar"; } })();
   var app = document.getElementById("app");
 
+  /* ---------- language (English / Arabic) ----------
+     Screens are written in English. In Arabic mode every text the dashboard shows is swapped
+     for its Arabic version from i18n.js (window.DAR_AR) as soon as it appears on the page.
+     Article titles and text are never touched (they are marked translate="no"). */
+  var LANG_KEY = "dar-admin-lang", AR = window.DAR_AR || {};
+  var LANG = (function () { try { return localStorage.getItem(LANG_KEY) === "ar" ? "ar" : "en"; } catch (e) { return "en"; } })();
+  function tr(en, ar) { return LANG === "ar" ? ar : en; }
+  function arText(s) {
+    var k = s.replace(/\s+/g, " ").trim(); if (!k) return s;
+    var v = AR[k]; if (v == null) return s;
+    var lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0];
+    return lead + v + tail;
+  }
+  var ATTRS = ["placeholder", "title", "aria-label", "data-ph"];
+  function skipEl(el) { return !!(el && el.closest && el.closest('[translate="no"], [contenteditable="true"], .rte, script, style')); }
+  function translate(node) {
+    if (LANG !== "ar" || !node) return;
+    if (node.nodeType === 3) { if (!skipEl(node.parentElement)) { var t = arText(node.nodeValue); if (t !== node.nodeValue) node.nodeValue = t; } return; }
+    if (node.nodeType !== 1 || skipEl(node)) return;
+    var els = [node].concat(Array.prototype.slice.call(node.querySelectorAll("[placeholder], [title], [aria-label], [data-ph]")));
+    els.forEach(function (el) { if (skipEl(el)) return; ATTRS.forEach(function (a) { var v = el.getAttribute(a); if (v) { var t = arText(v); if (t !== v) el.setAttribute(a, t); } }); });
+    var w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, null), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(function (x) { if (!skipEl(x.parentElement)) { var t = arText(x.nodeValue); if (t !== x.nodeValue) x.nodeValue = t; } });
+  }
+  function applyLang() {
+    document.documentElement.lang = LANG; document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+    document.title = tr("Dashboard | Dar Alamana", "لوحة التحكم | دار الأمانة");
+  }
+  function switchLang(L) { try { localStorage.setItem(LANG_KEY, L); } catch (e) {} location.reload(); }
+  if (window.MutationObserver) new MutationObserver(function (ms) {
+    if (LANG !== "ar") return;
+    ms.forEach(function (m) {
+      if (m.type === "characterData") translate(m.target);
+      else if (m.type === "attributes") { if (!skipEl(m.target)) { var v = m.target.getAttribute(m.attributeName); if (v) { var t = arText(v); if (t !== v) m.target.setAttribute(m.attributeName, t); } } }
+      else Array.prototype.forEach.call(m.addedNodes, translate);
+    });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  applyLang();
+  function langBtn(cls) { return '<button type="button" data-act="lang" class="' + (cls || "") + '">' + ic("lang") + '<span translate="no">' + (LANG === "ar" ? "English" : "العربية") + "</span></button>"; }
+
   /* ---------- helpers ---------- */
-  var ICONS = {
-    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
-    posts: '<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
-    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
-    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-    out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
-    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
-    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-    image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
-    ul: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
-    ol: '<path d="M10 6h10M10 12h10M10 18h10M4 4.5h1.5V9M4 9h3M4 14.5c0-1 2.5-1 2.5.3 0 1-2.5 2-2.5 3.2h2.7"/>',
-    quote: '<path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6"/>',
-    phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
-    rocket: '<path d="M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2M9 12l3 3M14.5 4.5C17 2 21 3 21 3s1 4-1.5 6.5L13 16l-5-5z"/>',
-    article: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
-  };
-  function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n] || "") + "</svg>"; }
+  // Icons: Font Awesome Free 7 (solid + regular), CC BY 4.0 — https://fontawesome.com/license/free
+  var ICONS = {"arrow":[512,"M502.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L402.7 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l370.7 0-105.4 105.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"],"search":[512,"M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376C296.3 401.1 253.9 416 208 416 93.1 416 0 322.9 0 208S93.1 0 208 0 416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"],"grid":[448,"M384 96l-128 0 0 128 128 0 0-128zm64 128l0 192c0 35.3-28.7 64-64 64L64 480c-35.3 0-64-28.7-64-64L0 96C0 60.7 28.7 32 64 32l320 0c35.3 0 64 28.7 64 64l0 128zM64 288l0 128 128 0 0-128-128 0zm128-64l0-128-128 0 0 128 128 0zm64 64l0 128 128 0 0-128-128 0z"],
+    "home":[512,"M277.8 8.6c-12.3-11.4-31.3-11.4-43.5 0l-224 208c-9.6 9-12.8 22.9-8 35.1S18.8 272 32 272l16 0 0 176c0 35.3 28.7 64 64 64l288 0c35.3 0 64-28.7 64-64l0-176 16 0c13.2 0 25-8.1 29.8-20.3s1.6-26.2-8-35.1l-224-208zM240 320l32 0c26.5 0 48 21.5 48 48l0 96-128 0 0-96c0-26.5 21.5-48 48-48z"],
+    "posts":[512,"M0 416L0 120c0-13.3 10.7-24 24-24s24 10.7 24 24l0 288c0 13.3 10.7 24 24 24s24-10.7 24-24L96 96c0-35.3 28.7-64 64-64l288 0c35.3 0 64 28.7 64 64l0 320c0 35.3-28.7 64-64 64L64 480c-35.3 0-64-28.7-64-64zM160 128l0 64c0 17.7 14.3 32 32 32l64 0c17.7 0 32-14.3 32-32l0-64c0-17.7-14.3-32-32-32l-64 0c-17.7 0-32 14.3-32 32zm24 240c-13.3 0-24 10.7-24 24s10.7 24 24 24l240 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-240 0zm-24-72c0 13.3 10.7 24 24 24l240 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-240 0c-13.3 0-24 10.7-24 24zM360 176c-13.3 0-24 10.7-24 24s10.7 24 24 24l64 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-64 0z"],
+    "plus":[448,"M256 64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 160-160 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l160 0 0 160c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160 160 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-160 0 0-160z"],
+    "edit":[512,"M352.9 21.2L308 66.1 445.9 204 490.8 159.1C504.4 145.6 512 127.2 512 108s-7.6-37.6-21.2-51.1L455.1 21.2C441.6 7.6 423.2 0 404 0s-37.6 7.6-51.1 21.2zM274.1 100L58.9 315.1c-10.7 10.7-18.5 24.1-22.6 38.7L.9 481.6c-2.3 8.3 0 17.3 6.2 23.4s15.1 8.5 23.4 6.2l127.8-35.5c14.6-4.1 27.9-11.8 38.7-22.6L412 237.9 274.1 100z"],
+    "trash":[448,"M136.7 5.9C141.1-7.2 153.3-16 167.1-16l113.9 0c13.8 0 26 8.8 30.4 21.9L320 32 416 32c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 96C14.3 96 0 81.7 0 64S14.3 32 32 32l96 0 8.7-26.1zM32 144l384 0 0 304c0 35.3-28.7 64-64 64L96 512c-35.3 0-64-28.7-64-64l0-304zm88 64c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24zm104 0c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24zm104 0c-13.3 0-24 10.7-24 24l0 192c0 13.3 10.7 24 24 24s24-10.7 24-24l0-192c0-13.3-10.7-24-24-24z"],
+    "eye":[576,"M288 80C222.8 80 169.2 109.6 128.1 147.7 89.6 183.5 63 226 49.4 256 63 286 89.6 328.5 128.1 364.3 169.2 402.4 222.8 432 288 432s118.8-29.6 159.9-67.7C486.4 328.5 513 286 526.6 256 513 226 486.4 183.5 447.9 147.7 406.8 109.6 353.2 80 288 80zM95.4 112.6C142.5 68.8 207.2 32 288 32s145.5 36.8 192.6 80.6c46.8 43.5 78.1 95.4 93 131.1 3.3 7.9 3.3 16.7 0 24.6-14.9 35.7-46.2 87.7-93 131.1-47.1 43.7-111.8 80.6-192.6 80.6S142.5 443.2 95.4 399.4c-46.8-43.5-78.1-95.4-93-131.1-3.3-7.9-3.3-16.7 0-24.6 14.9-35.7 46.2-87.7 93-131.1zM288 336c44.2 0 80-35.8 80-80 0-29.6-16.1-55.5-40-69.3-1.4 59.7-49.6 107.9-109.3 109.3 13.8 23.9 39.7 40 69.3 40zm-79.6-88.4c2.5 .3 5 .4 7.6 .4 35.3 0 64-28.7 64-64 0-2.6-.2-5.1-.4-7.6-37.4 3.9-67.2 33.7-71.1 71.1zm45.6-115c10.8-3 22.2-4.5 33.9-4.5 8.8 0 17.5 .9 25.8 2.6 .3 .1 .5 .1 .8 .2 57.9 12.2 101.4 63.7 101.4 125.2 0 70.7-57.3 128-128 128-61.6 0-113-43.5-125.2-101.4-1.8-8.6-2.8-17.5-2.8-26.6 0-11 1.4-21.8 4-32 .2-.7 .3-1.3 .5-1.9 11.9-43.4 46.1-77.6 89.5-89.5z"],
+    "menu":[448,"M0 96C0 78.3 14.3 64 32 64l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 128C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 288c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32L32 448c-17.7 0-32-14.3-32-32s14.3-32 32-32l384 0c17.7 0 32 14.3 32 32z"],
+    "lock":[384,"M128 96l0 64 128 0 0-64c0-35.3-28.7-64-64-64s-64 28.7-64 64zM64 160l0-64C64 25.3 121.3-32 192-32S320 25.3 320 96l0 64c35.3 0 64 28.7 64 64l0 224c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 224c0-35.3 28.7-64 64-64z"],
+    "out":[512,"M505 273c9.4-9.4 9.4-24.6 0-33.9L361 95c-6.9-6.9-17.2-8.9-26.2-5.2S320 102.3 320 112l0 80-112 0c-26.5 0-48 21.5-48 48l0 32c0 26.5 21.5 48 48 48l112 0 0 80c0 9.7 5.8 18.5 14.8 22.2s19.3 1.7 26.2-5.2L505 273zM160 96c17.7 0 32-14.3 32-32s-14.3-32-32-32L96 32C43 32 0 75 0 128L0 384c0 53 43 96 96 96l64 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0c-17.7 0-32-14.3-32-32l0-256c0-17.7 14.3-32 32-32l64 0z"],
+    "globe":[512,"M351.9 280l-190.9 0c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zM160.9 232l190.9 0C349 167.5 334.7 108.1 314.4 64.6 303 40.2 290.7 22.8 279.3 12.2 268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4zm-48 0C116.4 146.4 138.5 66.9 170.8 14.7 78.7 47.3 10.9 131.2 1.5 232l111.4 0zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3L1.5 280zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3l-111.4 0zm111.4-48C501.9 131.2 434.1 47.3 342 14.7 374.3 66.9 396.4 146.4 399.9 232l111.4 0z"],
+    "users":[640,"M320 16a104 104 0 1 1 0 208 104 104 0 1 1 0-208zM96 88a72 72 0 1 1 0 144 72 72 0 1 1 0-144zM0 416c0-70.7 57.3-128 128-128 12.8 0 25.2 1.9 36.9 5.4-32.9 36.8-52.9 85.4-52.9 138.6l0 16c0 11.4 2.4 22.2 6.7 32L32 480c-17.7 0-32-14.3-32-32l0-32zm521.3 64c4.3-9.8 6.7-20.6 6.7-32l0-16c0-53.2-20-101.8-52.9-138.6 11.7-3.5 24.1-5.4 36.9-5.4 70.7 0 128 57.3 128 128l0 32c0 17.7-14.3 32-32 32l-86.7 0zM472 160a72 72 0 1 1 144 0 72 72 0 1 1 -144 0zM160 432c0-88.4 71.6-160 160-160s160 71.6 160 160l0 16c0 17.7-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32l0-16z"],
+    "chart":[512,"M64 64c0-17.7-14.3-32-32-32S0 46.3 0 64L0 400c0 44.2 35.8 80 80 80l400 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L80 416c-8.8 0-16-7.2-16-16L64 64zm406.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L320 210.7 262.6 153.4c-12.5-12.5-32.8-12.5-45.3 0l-96 96c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l73.4-73.4 57.4 57.4c12.5 12.5 32.8 12.5 45.3 0l128-128z"],
+    "link":[576,"M419.5 96c-16.6 0-32.7 4.5-46.8 12.7-15.8-16-34.2-29.4-54.5-39.5 28.2-24 64.1-37.2 101.3-37.2 86.4 0 156.5 70 156.5 156.5 0 41.5-16.5 81.3-45.8 110.6l-71.1 71.1c-29.3 29.3-69.1 45.8-110.6 45.8-86.4 0-156.5-70-156.5-156.5 0-1.5 0-3 .1-4.5 .5-17.7 15.2-31.6 32.9-31.1s31.6 15.2 31.1 32.9c0 .9 0 1.8 0 2.6 0 51.1 41.4 92.5 92.5 92.5 24.5 0 48-9.7 65.4-27.1l71.1-71.1c17.3-17.3 27.1-40.9 27.1-65.4 0-51.1-41.4-92.5-92.5-92.5zM275.2 173.3c-1.9-.8-3.8-1.9-5.5-3.1-12.6-6.5-27-10.2-42.1-10.2-24.5 0-48 9.7-65.4 27.1L91.1 258.2c-17.3 17.3-27.1 40.9-27.1 65.4 0 51.1 41.4 92.5 92.5 92.5 16.5 0 32.6-4.4 46.7-12.6 15.8 16 34.2 29.4 54.6 39.5-28.2 23.9-64 37.2-101.3 37.2-86.4 0-156.5-70-156.5-156.5 0-41.5 16.5-81.3 45.8-110.6l71.1-71.1c29.3-29.3 69.1-45.8 110.6-45.8 86.6 0 156.5 70.6 156.5 156.9 0 1.3 0 2.6 0 3.9-.4 17.7-15.1 31.6-32.8 31.2s-31.6-15.1-31.2-32.8c0-.8 0-1.5 0-2.3 0-33.7-18-63.3-44.8-79.6z"],
+    "image":[448,"M64 80c-8.8 0-16 7.2-16 16l0 320c0 8.8 7.2 16 16 16l320 0c8.8 0 16-7.2 16-16l0-320c0-8.8-7.2-16-16-16L64 80zM0 96C0 60.7 28.7 32 64 32l320 0c35.3 0 64 28.7 64 64l0 320c0 35.3-28.7 64-64 64L64 480c-35.3 0-64-28.7-64-64L0 96zm128 32a32 32 0 1 1 0 64 32 32 0 1 1 0-64zm136 72c8.5 0 16.4 4.5 20.7 11.8l80 136c4.4 7.4 4.4 16.6 .1 24.1S352.6 384 344 384l-240 0c-8.9 0-17.2-5-21.3-12.9s-3.5-17.5 1.6-24.8l56-80c4.5-6.4 11.8-10.2 19.7-10.2s15.2 3.8 19.7 10.2l17.2 24.6 46.5-79c4.3-7.3 12.2-11.8 20.7-11.8z"],
+    "ul":[512,"M48 144a48 48 0 1 0 0-96 48 48 0 1 0 0 96zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zM48 464a48 48 0 1 0 0-96 48 48 0 1 0 0 96zM96 256a48 48 0 1 0 -96 0 48 48 0 1 0 96 0z"],
+    "ol":[512,"M0 72C0 58.8 10.7 48 24 48l48 0c13.3 0 24 10.7 24 24l0 104 24 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-96 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l24 0 0-80-24 0C10.7 96 0 85.3 0 72zM30.4 301.2C41.8 292.6 55.7 288 70 288l4.9 0c33.7 0 61.1 27.4 61.1 61.1 0 19.6-9.4 37.9-25.2 49.4l-24 17.5 33.2 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-90.7 0C13.1 464 0 450.9 0 434.7 0 425.3 4.5 416.5 12.1 411l70.5-51.3c3.4-2.5 5.4-6.4 5.4-10.6 0-7.2-5.9-13.1-13.1-13.1L70 336c-3.9 0-7.7 1.3-10.8 3.6L38.4 355.2c-10.6 8-25.6 5.8-33.6-4.8S-1 324.8 9.6 316.8l20.8-15.6zM224 64l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 160l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 160l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32z"],
+    "quote":[448,"M448 296c0 66.3-53.7 120-120 120l-8 0c-17.7 0-32-14.3-32-32s14.3-32 32-32l8 0c30.9 0 56-25.1 56-56l0-8-64 0c-35.3 0-64-28.7-64-64l0-64c0-35.3 28.7-64 64-64l64 0c35.3 0 64 28.7 64 64l0 136zm-256 0c0 66.3-53.7 120-120 120l-8 0c-17.7 0-32-14.3-32-32s14.3-32 32-32l8 0c30.9 0 56-25.1 56-56l0-8-64 0c-35.3 0-64-28.7-64-64l0-64c0-35.3 28.7-64 64-64l64 0c35.3 0 64 28.7 64 64l0 136z"],
+    "phone":[384,"M16 64C16 28.7 44.7 0 80 0L304 0c35.3 0 64 28.7 64 64l0 384c0 35.3-28.7 64-64 64L80 512c-35.3 0-64-28.7-64-64L16 64zM128 440c0 13.3 10.7 24 24 24l80 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-80 0c-13.3 0-24 10.7-24 24zM304 64l-224 0 0 304 224 0 0-304z"],
+    "rocket":[512,"M128 320L24.5 320c-24.9 0-40.2-27.1-27.4-48.5L50 183.3C58.7 168.8 74.3 160 91.2 160l95 0c76.1-128.9 189.6-135.4 265.5-124.3 12.8 1.9 22.8 11.9 24.6 24.6 11.1 75.9 4.6 189.4-124.3 265.5l0 95c0 16.9-8.8 32.5-23.3 41.2l-88.2 52.9c-21.3 12.8-48.5-2.6-48.5-27.4L192 384c0-35.3-28.7-64-64-64l-.1 0zM400 160a48 48 0 1 0 -96 0 48 48 0 1 0 96 0z"],
+    "article":[384,"M64 48l112 0 0 88c0 39.8 32.2 72 72 72l88 0 0 240c0 8.8-7.2 16-16 16L64 464c-8.8 0-16-7.2-16-16L48 64c0-8.8 7.2-16 16-16zM224 67.9l92.1 92.1-68.1 0c-13.3 0-24-10.7-24-24l0-68.1zM64 0C28.7 0 0 28.7 0 64L0 448c0 35.3 28.7 64 64 64l256 0c35.3 0 64-28.7 64-64l0-261.5c0-17-6.7-33.3-18.7-45.3L242.7 18.7C230.7 6.7 214.5 0 197.5 0L64 0zm56 256c-13.3 0-24 10.7-24 24s10.7 24 24 24l144 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-144 0zm0 96c-13.3 0-24 10.7-24 24s10.7 24 24 24l144 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-144 0z"],
+    "gear":[512,"M195.1 9.5C198.1-5.3 211.2-16 226.4-16l59.8 0c15.2 0 28.3 10.7 31.3 25.5L332 79.5c14.1 6 27.3 13.7 39.3 22.8l67.8-22.5c14.4-4.8 30.2 1.2 37.8 14.4l29.9 51.8c7.6 13.2 4.9 29.8-6.5 39.9L447 233.3c.9 7.4 1.3 15 1.3 22.7s-.5 15.3-1.3 22.7l53.4 47.5c11.4 10.1 14 26.8 6.5 39.9l-29.9 51.8c-7.6 13.1-23.4 19.2-37.8 14.4l-67.8-22.5c-12.1 9.1-25.3 16.7-39.3 22.8l-14.4 69.9c-3.1 14.9-16.2 25.5-31.3 25.5l-59.8 0c-15.2 0-28.3-10.7-31.3-25.5l-14.4-69.9c-14.1-6-27.2-13.7-39.3-22.8L73.5 432.3c-14.4 4.8-30.2-1.2-37.8-14.4L5.8 366.1c-7.6-13.2-4.9-29.8 6.5-39.9l53.4-47.5c-.9-7.4-1.3-15-1.3-22.7s.5-15.3 1.3-22.7L12.3 185.8c-11.4-10.1-14-26.8-6.5-39.9L35.7 94.1c7.6-13.2 23.4-19.2 37.8-14.4l67.8 22.5c12.1-9.1 25.3-16.7 39.3-22.8L195.1 9.5zM256.3 336a80 80 0 1 0 -.6-160 80 80 0 1 0 .6 160z"],
+    "lang":[576,"M160 0c17.7 0 32 14.3 32 32l0 32 128 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-9.6 0-8.4 23.1c-16.4 45.2-41.1 86.5-72.2 122 14.2 8.8 29 16.6 44.4 23.5l50.4 22.4 62.2-140c5.1-11.6 16.6-19 29.2-19s24.1 7.4 29.2 19l128 288c7.2 16.2-.1 35.1-16.2 42.2s-35.1-.1-42.2-16.2l-20-45-157.5 0-20 45c-7.2 16.2-26.1 23.4-42.2 16.2s-23.4-26.1-16.2-42.2l39.8-89.5-50.4-22.4c-23-10.2-45-22.4-65.8-36.4-21.3 17.2-44.6 32.2-69.5 44.7L78.3 380.6c-15.8 7.9-35 1.5-42.9-14.3s-1.5-35 14.3-42.9l34.5-17.3c16.3-8.2 31.8-17.7 46.4-28.3-13.8-12.7-26.8-26.4-38.9-40.9L81.6 224.7c-11.3-13.6-9.5-33.8 4.1-45.1s33.8-9.5 45.1 4.1l10.2 12.2c11.5 13.9 24.1 26.8 37.4 38.7 27.5-30.4 49.2-66.1 63.5-105.4l.5-1.2-210.3 0C14.3 128 0 113.7 0 96S14.3 64 32 64l96 0 0-32c0-17.7 14.3-32 32-32zM416 270.8L365.7 384 466.3 384 416 270.8z"],
+    "shield":[576,"M224 248a120 120 0 1 0 0-240 120 120 0 1 0 0 240zm-29.7 56C95.8 304 16 383.8 16 482.3 16 498.7 29.3 512 45.7 512l251.5 0C261 469.4 240 414.5 240 356.4l0-31.1c0-7.3 1-14.5 2.9-21.3l-48.6 0zm251 184.5l-13.3 6.3 0-188.1 96 32 0 19.6c0 55.8-32.2 106.5-82.7 130.3zM421.9 259.5l-112 37.3c-13.1 4.4-21.9 16.6-21.9 30.4l0 31.1c0 74.4 43 142.1 110.2 173.7l18.5 8.7c4.8 2.2 10 3.4 15.2 3.4s10.5-1.2 15.2-3.4l18.5-8.7C533 500.3 576 432.6 576 358.2l0-31.1c0-13.8-8.8-26-21.9-30.4l-112-37.3c-6.6-2.2-13.7-2.2-20.2 0z"],
+    "user":[448,"M224 248a120 120 0 1 0 0-240 120 120 0 1 0 0 240zm-29.7 56C95.8 304 16 383.8 16 482.3 16 498.7 29.3 512 45.7 512l356.6 0c16.4 0 29.7-13.3 29.7-29.7 0-98.5-79.8-178.3-178.3-178.3l-59.4 0z"],
+    "key":[512,"M336 352c97.2 0 176-78.8 176-176S433.2 0 336 0 160 78.8 160 176c0 18.7 2.9 36.8 8.3 53.7L7 391c-4.5 4.5-7 10.6-7 17l0 80c0 13.3 10.7 24 24 24l80 0c13.3 0 24-10.7 24-24l0-40 40 0c13.3 0 24-10.7 24-24l0-40 40 0c6.4 0 12.5-2.5 17-7l33.3-33.3c16.9 5.4 35 8.3 53.7 8.3zM376 96a40 40 0 1 1 0 80 40 40 0 1 1 0-80z"],
+    "useradd":[640,"M285.7 304c98.5 0 178.3 79.8 178.3 178.3 0 16.4-13.3 29.7-29.7 29.7L77.7 512C61.3 512 48 498.7 48 482.3 48 383.8 127.8 304 226.3 304l59.4 0zM528 80c13.3 0 24 10.7 24 24l0 48 48 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-48 0 0 48c0 13.3-10.7 24-24 24s-24-10.7-24-24l0-48-48 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l48 0 0-48c0-13.3 10.7-24 24-24zM256 248a120 120 0 1 1 0-240 120 120 0 1 1 0 240z"],
+    "bars":[512,"M192 80c0-26.5 21.5-48 48-48l32 0c26.5 0 48 21.5 48 48l0 352c0 26.5-21.5 48-48 48l-32 0c-26.5 0-48-21.5-48-48l0-352zM0 272c0-26.5 21.5-48 48-48l32 0c26.5 0 48 21.5 48 48l0 160c0 26.5-21.5 48-48 48l-32 0c-26.5 0-48-21.5-48-48L0 272zM432 96l32 0c26.5 0 48 21.5 48 48l0 288c0 26.5-21.5 48-48 48l-32 0c-26.5 0-48-21.5-48-48l0-288c0-26.5 21.5-48 48-48z"],
+    "check":[448,"M434.8 70.1c14.3 10.4 17.5 30.4 7.1 44.7l-256 352c-5.5 7.6-14 12.3-23.4 13.1s-18.5-2.7-25.1-9.3l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l101.5 101.5 234-321.7c10.4-14.3 30.4-17.5 44.7-7.1z"],
+    "github":[448,"M80 104a24 24 0 1 0 0-48 24 24 0 1 0 0 48zm80-24c0 32.8-19.7 61-48 73.3l0 70.7 176 0c26.5 0 48-21.5 48-48l0-22.7c-28.3-12.3-48-40.5-48-73.3 0-44.2 35.8-80 80-80s80 35.8 80 80c0 32.8-19.7 61-48 73.3l0 22.7c0 61.9-50.1 112-112 112l-176 0 0 70.7c28.3 12.3 48 40.5 48 73.3 0 44.2-35.8 80-80 80S0 476.2 0 432c0-32.8 19.7-61 48-73.3l0-205.3C19.7 141 0 112.8 0 80 0 35.8 35.8 0 80 0s80 35.8 80 80zm232 0a24 24 0 1 0 -48 0 24 24 0 1 0 48 0zM80 456a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"],
+    "visit":[576,"M64 128a112 112 0 1 1 224 0 112 112 0 1 1 -224 0zM0 464c0-97.2 78.8-176 176-176s176 78.8 176 176l0 6c0 23.2-18.8 42-42 42L42 512c-23.2 0-42-18.8-42-42l0-6zM432 64a96 96 0 1 1 0 192 96 96 0 1 1 0-192zm0 240c79.5 0 144 64.5 144 144l0 22.4c0 23-18.6 41.6-41.6 41.6l-144.8 0c6.6-12.5 10.4-26.8 10.4-42l0-6c0-51.5-17.4-98.9-46.5-136.7 22.6-14.7 49.6-23.3 78.5-23.3z"]};
+  function ic(n) { var x = ICONS[n]; return x ? '<svg class="i" viewBox="0 0 ' + x[0] + ' 512" aria-hidden="true"><path d="' + x[1] + '"/></svg>' : ""; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   var AR_M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  function fmtDate(iso) { var p = String(iso || "").split("-"); if (p.length < 3) return iso || ""; return AR_M[(+p[1]) - 1] + " " + (+p[2]) + ", " + p[0]; }
+  var AR_MA = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  var LOC = LANG === "ar" ? "ar-u-nu-latn" : "en-GB";
+  function fmtDate(iso) { var p = String(iso || "").split("-"); if (p.length < 3) return iso || ""; return LANG === "ar" ? (+p[2]) + " " + AR_MA[(+p[1]) - 1] + " " + p[0] : AR_M[(+p[1]) - 1] + " " + (+p[2]) + ", " + p[0]; }
   function num(n) { n = +n || 0; return n >= 10000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
   function ago(iso) {
     var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-    var u = function (n, w) { return n + " " + w + (n === 1 ? "" : "s") + " ago"; };
-    if (s < 60) return "just now"; if (s < 3600) return u(Math.round(s / 60), "minute");
+    var u = function (n, w) { return LANG === "ar" ? "منذ " + n + " " + { minute: "دقيقة", hour: "ساعة", day: "يوم" }[w] : n + " " + w + (n === 1 ? "" : "s") + " ago"; };
+    if (s < 60) return tr("just now", "الآن"); if (s < 3600) return u(Math.round(s / 60), "minute");
     if (s < 86400) return u(Math.round(s / 3600), "hour"); return u(Math.round(s / 86400), "day");
   }
   function siteUrl(p) { return p && p.charAt(0) === "/" ? SITE + p.slice(1) : p; }
@@ -92,14 +144,81 @@
       return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
     });
   }
-  function seal(vault, pass) {
-    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-    return keyFrom(pass, salt, ITER).then(function (k) { return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, enc.encode(JSON.stringify(vault))); })
-      .then(function (ct) { return { v: 2, iter: ITER, salt: bytesB64(salt), iv: bytesB64(iv), data: bytesB64(new Uint8Array(ct)) }; });
-  }
   function unseal(box, pass) {
     return keyFrom(pass, b64Bytes(box.salt), box.iter).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64Bytes(box.iv) }, k, b64Bytes(box.data)); })
       .then(function (pt) { var t = dec.decode(pt); if (t.charAt(0) === "{") { try { return JSON.parse(t); } catch (e) {} } return { token: t }; });
+  }
+
+  /* ---------- team logins ----------
+     auth.json (v3) = { v, iter, logins: { <hash of username>: {salt, iv, data} }, box: {iv, data} }
+     - box is encrypted with one random team key K and holds { token, umami, users: [{id, u, name, role, perms}] }
+     - each person's login entry holds K, encrypted with that person's own password
+     - usernames are stored only as a hash, so the public file shows no names */
+  function sha256hex(t) { return crypto.subtle.digest("SHA-256", enc.encode(t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join(""); }); }
+  function userId(u) { return sha256hex("dar-admin|" + String(u || "").trim().toLowerCase()); }
+  function aesKey(raw) { return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]); }
+  function lockData(raw, obj) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return aesKey(raw).then(function (k) { return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, enc.encode(JSON.stringify(obj))); })
+      .then(function (ct) { return { iv: bytesB64(iv), data: bytesB64(new Uint8Array(ct)) }; });
+  }
+  function openData(raw, box) {
+    return aesKey(raw).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64Bytes(box.iv) }, k, b64Bytes(box.data)); })
+      .then(function (pt) { return JSON.parse(dec.decode(pt)); });
+  }
+  function wrapKey(raw, pass) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    return keyFrom(pass, salt, ITER).then(function (k) { return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, raw); })
+      .then(function (ct) { return { iter: ITER, salt: bytesB64(salt), iv: bytesB64(iv), data: bytesB64(new Uint8Array(ct)) }; });
+  }
+  function unwrapKey(entry, pass) {
+    return keyFrom(pass, b64Bytes(entry.salt), entry.iter || ITER).then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64Bytes(entry.iv) }, k, b64Bytes(entry.data)); })
+      .then(function (pt) { return new Uint8Array(pt); });
+  }
+  // a brand-new auth.json with one manager
+  function newAuth(token, umami, username, name, pass) {
+    var raw = crypto.getRandomValues(new Uint8Array(32));
+    return userId(username).then(function (id) {
+      var me = { id: id, u: username.trim(), name: name || username.trim(), role: "manager", perms: [] };
+      var data = { token: token, umami: umami || "", users: [me] };
+      return Promise.all([wrapKey(raw, pass), lockData(raw, data)]).then(function (a) {
+        var j = { v: 3, logins: {}, box: a[1] }; j.logins[id] = a[0];
+        return { j: j, raw: raw, data: data, me: me };
+      });
+    });
+  }
+  function writeAuth(j, msg, sha) { return putFile(AUTH_FILE, textB64(JSON.stringify(j, null, 2) + "\n"), msg, sha); }
+  // fresh copy from GitHub (with its sha), decrypted with the team key
+  function loadTeam() {
+    return getFile(AUTH_FILE).then(function (f) {
+      if (!f) throw new Error("no auth");
+      var j = JSON.parse(f.text); if (!j.logins || !j.box) throw new Error("old auth");
+      return openData(b64Bytes(S.vault.k), j.box).then(function (data) { return { sha: f.sha, j: j, data: data }; });
+    });
+  }
+  function saveTeam(t, msg) {
+    return lockData(b64Bytes(S.vault.k), t.data).then(function (box) { t.j.box = box; return writeAuth(t.j, msg, t.sha); })
+      .then(function (sha) { t.sha = sha; return t; });
+  }
+
+  /* ---------- permissions ---------- */
+  var PERMS = [
+    ["dash", "See the dashboard and visitor numbers", "رؤية الرئيسية وأرقام الزوار"],
+    ["posts", "See the list of articles", "رؤية قائمة المقالات"],
+    ["write", "Write new articles and edit drafts", "كتابة مقالات جديدة وتعديل المسودات"],
+    ["publish", "Publish articles on the website", "نشر المقالات على الموقع"],
+    ["delete", "Delete articles", "حذف المقالات"],
+    ["settings", "Change website settings (Google and Pixel codes)", "تغيير إعدادات الموقع (أكواد جوجل والبكسل)"]
+  ];
+  function me() { return (S.vault && S.vault.me) || null; }
+  function isBoss() { return !!(me() && me().role === "manager"); }
+  function can(p) {
+    var m = me(); if (!m) return false; if (m.role === "manager") return true;
+    var ps = m.perms || [];
+    if (ps.indexOf(p) >= 0) return true;
+    if (p === "posts") return ps.indexOf("write") >= 0 || ps.indexOf("publish") >= 0 || ps.indexOf("delete") >= 0;
+    if (p === "write") return ps.indexOf("publish") >= 0;
+    return false;
   }
 
   /* ---------- session ---------- */
@@ -111,18 +230,29 @@
     try { localStorage.removeItem(KEY); localStorage.removeItem("sveltia-cms.user"); } catch (e) {}  // clean up old long-lived logins
     try {
       var v = JSON.parse(sessionStorage.getItem(KEY) || "null");
-      if (v && v.token && v.exp && v.exp > Date.now()) return v;
+      if (v && v.token && v.k && v.me && v.exp && v.exp > Date.now()) return v;
       sessionStorage.removeItem(KEY);
     } catch (e) {}
     return null;
   }
   function saveSession(v) {
     S.vault = v;
-    try { var x = {}; for (var k in v) x[k] = v[k]; x.exp = (v.exp && v.exp > Date.now()) ? v.exp : Date.now() + SESSION_MS; sessionStorage.setItem(KEY, JSON.stringify(x)); } catch (e) {}
+    try { var x = {}; for (var k in v) x[k] = v[k]; x.exp = (v.exp && v.exp > Date.now()) ? v.exp : Date.now() + SESSION_MS; S.vault.exp = x.exp; sessionStorage.setItem(KEY, JSON.stringify(x)); } catch (e) {}
   }
   function logout(msg) {
     try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); localStorage.removeItem("sveltia-cms.user"); if (msg) sessionStorage.setItem("gate-msg", msg); } catch (e) {}
     S.dirty = false; location.hash = ""; location.reload();
+  }
+  // re-read my role and permissions (the manager may have changed them, or removed me)
+  function refreshMe() {
+    return fetchAuthBox().then(function (j) {
+      if (!j || !j.box || !S.vault) return;
+      return openData(b64Bytes(S.vault.k), j.box).then(function (data) {
+        var m = (data.users || []).filter(function (x) { return x.id === S.vault.me.id; })[0];
+        if (!m || !j.logins[m.id]) return logout(tr("Your account was removed. Ask the manager.", "تم حذف حسابك. تواصل مع المدير."));
+        var v = S.vault; v.me = m; v.token = data.token || v.token; v.umami = data.umami || ""; saveSession(v);
+      });
+    }).catch(function () {});
   }
 
   /* ---------- GitHub ---------- */
@@ -131,7 +261,7 @@
     var h = { Authorization: "Bearer " + S.vault.token, Accept: "application/vnd.github+json" };
     if (opt.body) h["Content-Type"] = "application/json";
     return fetch(API + path, { method: opt.method || "GET", headers: h, body: opt.body, cache: "no-store" }).then(function (r) {
-      if (r.status === 401) { logout("Your GitHub token expired or was removed. Tap \"Update GitHub token\"."); throw new Error("401"); }
+      if (r.status === 401) { logout("The GitHub key stopped working. A manager needs to log in and update it."); throw new Error("401"); }
       return r;
     });
   }
@@ -156,18 +286,17 @@
   }
   function checkToken(token) {
     return fetch(API + "/repos/" + REPO, { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }, cache: "no-store" }).then(function (r) {
-      if (r.status === 401) return "Your GitHub token expired or was removed. Tap \"Update GitHub token\".";
-      if (!r.ok) return "This token can’t access the website’s repository.";
-      return r.json().then(function (j) { return j.permissions && !j.permissions.push ? "This token can only read. It needs \"Contents: Read and write\"." : ""; });
+      if (r.status === 401) return "This GitHub key doesn’t work anymore. It may have expired or been deleted.";
+      if (!r.ok) return "This GitHub key can’t open the website files.";
+      return r.json().then(function (j) { return j.permissions && !j.permissions.push ? "This GitHub key can only read. It needs \"Contents: Read and write\"." : ""; });
     }).catch(function () { return ""; });
   }
-  function saveAuth(vault, pass, msg) {
-    return Promise.all([seal(vault, pass), getFile(AUTH_FILE)]).then(function (a) {
-      return putFile(AUTH_FILE, textB64(JSON.stringify(a[0], null, 2) + "\n"), msg, a[1] && a[1].sha);
-    });
-  }
+  // The newest login file comes straight from GitHub (so a person the manager just added can log in at once).
+  // If GitHub can't be reached, use the copy on the website (it is about 1 minute behind).
   function fetchAuthBox() {
-    return fetch("auth.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    var site = function () { return fetch("auth.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+    return fetch(API + "/repos/" + REPO + "/contents/" + AUTH_FILE + "?ref=" + BRANCH + "&t=" + Date.now(), { headers: { Accept: "application/vnd.github.raw+json" }, cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : site(); }).catch(site);
   }
 
   /* ---------- articles ---------- */
@@ -190,6 +319,8 @@
     })).then(function () { S.posts = sortPosts(all); return S.posts; });
   }
   function sortPosts(a) { return a.sort(function (x, y) { return String(y.d.date || "").localeCompare(String(x.d.date || "")) || String(x.d.title).localeCompare(String(y.d.title)); }); }
+  // staff without "publish" can only touch drafts, so a live article stays as the manager approved it
+  function canEdit(p) { return can("write") && (!p || p.d.draft || can("publish")); }
   function findPost(L, slug) { return (S.posts || []).filter(function (p) { return p.lang === L && p.d.slug === slug; })[0]; }
 
   /* ---------- site update status ---------- */
@@ -203,7 +334,7 @@
     if (!run) { el.innerHTML = '<span class="dot"></span><span class="muted">Can’t check the update status right now.</span>'; return; }
     var busy = run.status !== "completed", bad = !busy && run.conclusion !== "success";
     el.innerHTML = '<span class="dot' + (busy ? " run" : bad ? " bad" : "") + '"></span><span>' +
-      (busy ? "The website is updating... (about 1 minute)" : bad ? "The last website update didn’t finish. Try saving again, or contact support." : "The website is up to date. Last update " + ago(run.updated_at)) + "</span>";
+      (busy ? "The website is updating... (about 1 minute)" : bad ? "The last website update didn’t finish. Try saving again, or contact support." : tr("The website is up to date. Last update ", "الموقع محدّث. آخر تحديث ") + ago(run.updated_at)) + "</span>";
     return busy;
   }
   function watchDeploy() {
@@ -233,41 +364,64 @@
   }
 
   /* ---------- layout ---------- */
+  function allowedTabs() {
+    return [["", "home", "Dashboard", "dash"], ["posts", "posts", "Articles", "posts"], ["new", "plus", "New article", "write"], ["settings", "gear", "Settings", "settings"], ["users", "users", "Team", "team"]]
+      .filter(function (x) { return x[3] === "team" ? isBoss() : can(x[3]); });
+  }
+  function roleName(m) { return m && m.role === "manager" ? tr("Manager", "مدير") : tr("Staff", "موظف"); }
   function shell(active, inner) {
-    var tabs = [["", "home", "Dashboard"], ["posts", "posts", "Articles"], ["settings", "gear", "Settings"]];
-    function links() { return tabs.map(function (x) { return '<a href="#/' + x[0] + '" class="' + (active === x[0] ? "on" : "") + '">' + ic(x[1]) + "<span>" + x[2] + "</span></a>"; }).join(""); }
+    var tabs = allowedTabs();
+    function links(skipNew) {
+      return tabs.filter(function (x) { return !(skipNew && x[0] === "new"); }).map(function (x) {
+        var on = x[0] === "new" ? active === "edit" && location.hash === "#/new" : active === x[0];
+        return '<a href="#/' + x[0] + '" class="' + (on ? "on" : "") + '">' + ic(x[1]) + "<span>" + x[2] + '</span><i class="go">' + ic("arrow") + "</i></a>";
+      }).join("");
+    }
     var logo = '<span class="logo-chip"><img src="../assets/img/logo-icon.png" alt=""></span>';
+    var m = me() || {};
+    var avatar = '<span class="ava" translate="no">' + esc(String(m.name || m.u || "?").trim().charAt(0).toUpperCase()) + "</span>";
     var menuItems =
-      '<a href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + 'Open website</a>' +
-      '<button data-act="umami">' + ic("chart") + (umamiOn() ? "Visitor counter" : "Connect visitor counter") + '</button>' +
-      '<button data-act="pass">' + ic("lock") + 'Change password</button>' +
-      '<button data-act="out" class="red">' + ic("out") + 'Log out</button>';
+      '<a href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + '<span>Open website</span></a>' +
+      (isBoss() ? '<button data-act="umami">' + ic("bars") + "<span>" + (umamiOn() ? "Visitor counter" : "Connect visitor counter") + "</span></button>" : "") +
+      '<button data-act="pass">' + ic("key") + '<span>Change my password</span></button>' +
+      langBtn() +
+      '<button data-act="out" class="red">' + ic("out") + '<span>Log out</span></button>';
     var d = new Date(), hour = d.getHours();
     var hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    var canWrite = can("write");
     app.innerHTML =
       '<div class="mtop">' + logo + '<b>Dar Alamana</b><span class="sp"></span>' +
-      '<a class="btn pri add" href="#/new" aria-label="New article">' + ic("plus") + '</a>' +
-      '<div class="menu"><button class="btn icon" id="menu-btn" aria-label="Menu" aria-haspopup="true">' + ic("menu") + '</button><div class="menu-pop nav" id="menu-pop" hidden>' + menuItems + '</div></div></div>' +
-      '<div class="frame"><aside class="side">' +
+      (canWrite ? '<a class="btn pri add" href="#/new" aria-label="New article">' + ic("plus") + "</a>" : "") +
+      '<div class="menu"><button class="btn icon" id="menu-btn" aria-label="Menu" aria-haspopup="true">' + ic("menu") + '</button><div class="menu-pop nav" id="menu-pop" hidden>' +
+      '<div class="who">' + avatar + '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span></div>" + menuItems + "</div></div></div>" +
+      '<aside class="side">' +
       '<a class="brand" href="#/">' + logo + '<span><b>Dar Alamana</b><small>Admin dashboard</small></span></a>' +
-      '<nav class="nav">' + links() + '<a href="#/new" class="' + (active === "edit" && location.hash === "#/new" ? "on" : "") + '">' + ic("plus") + '<span>New article</span></a></nav>' +
-      '<span class="sp"></span><div class="lbl">Settings</div><nav class="nav">' + menuItems + '</nav></aside>' +
-      '<div class="colm"><header class="top"><div class="hi"><h1>' + hello + ', <span>Dar Alamana</span></h1><p>' + d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + '</p></div>' +
-      '<span class="sp"></span><a class="btn pri add-top" href="#/new">' + ic("plus") + 'New article</a>' +
-      '<div class="me">' + logo + '<span><b>Admin</b><small>Dar Alamana</small></span></div></header>' +
-      '<main id="main">' + inner + '</main></div></div>' +
-      '<nav class="btab">' + links() + '</nav>';
-    var pop = $("#menu-pop");
+      '<nav class="nav">' + links() + "</nav>" +
+      '<span class="sp"></span><div class="acct"><div class="who">' + avatar + '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span>" +
+      '<span class="tag dark">' + roleName(m) + "</span></div>" + '<nav class="nav mini">' + menuItems + "</nav></div></aside>" +
+      '<div class="colm"><div class="topbar">' +
+      (can("posts") ? '<form class="search" id="q-form" role="search">' + ic("search") + '<input id="q-in" type="search" placeholder="Search articles..." autocomplete="off"></form>' : '<span class="sp"></span>') +
+      '<button class="rb" data-act="lang" aria-label="Language" title="Language">' + ic("lang") + "</button>" +
+      '<div class="menu"><button class="rb" id="me-btn" aria-label="My account" aria-haspopup="true">' + ic("user") + '</button><div class="menu-pop nav" id="me-pop" hidden>' +
+      '<div class="who">' + avatar + '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span></div>" + menuItems + "</div></div></div>" +
+      '<header class="top"><div class="hi"><h1><span class="hello">' + hello + "</span>" + tr(", ", "، ") + '<span translate="no">' + esc(m.name || "Dar Alamana") + "</span></h1><p>" + d.toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "</p></div>" +
+      "</header>" +
+      '<main id="main">' + inner + "</main></div>" +
+      (tabs.length > 1 ? '<nav class="btab">' + links(true) + "</nav>" : "");
+    var pop = $("#menu-pop"), pop2 = $("#me-pop");
     $("#menu-btn").onclick = function (e) { e.stopPropagation(); pop.hidden = !pop.hidden; };
-    document.onclick = function () { pop.hidden = true; };
+    $("#me-btn").onclick = function (e) { e.stopPropagation(); pop2.hidden = !pop2.hidden; };
+    document.onclick = function () { pop.hidden = true; pop2.hidden = true; };
+    if ($("#q-form")) $("#q-form").onsubmit = function (e) { e.preventDefault(); listState.q = $("#q-in").value.trim(); if (location.hash === "#/posts") viewPosts(); else location.hash = "#/posts"; };
     $$("[data-act]").forEach(function (b) {
       b.onclick = function () {
-        pop.hidden = true; var a = b.dataset.act;
-        if (a === "pass") changePassword(); else if (a === "umami") setupUmami();
-        else confirmBox("Log out?", "You will need your password to log in again.", "Log out").then(function (ok) { if (ok) logout(); });
+        pop.hidden = true; pop2.hidden = true; var a = b.dataset.act;
+        if (a === "pass") changePassword(); else if (a === "umami") setupUmami(); else if (a === "lang") switchLang(LANG === "ar" ? "en" : "ar");
+        else confirmBox("Log out?", "You will need your username and password to log in again.", "Log out").then(function (ok) { if (ok) logout(); });
       };
     });
     document.body.classList.toggle("editing", active === "edit");
+    document.body.classList.toggle("no-btab", tabs.length <= 1);
     window.scrollTo(0, 0);
   }
   function loadingHtml(t) { return '<div class="loading"><span class="spin"></span>' + (t || "Loading...") + "</div>"; }
@@ -280,24 +434,25 @@
       var live = posts.filter(function (p) { return !p.d.draft; }), drafts = posts.length - live.length;
       var ar = live.filter(function (p) { return p.lang === "ar"; }).length, en = live.length - ar;
       var u = umamiOn();
-      var stat = function (cls, icon, k, id) { return '<div class="card stat ' + cls + '"><div class="k">' + ic(icon) + k + '</div><div class="v" id="' + id + '">' + (u ? "…" : "—") + '</div><div class="s" id="' + id + '-s">' + (u ? "" : "Not connected yet") + "</div></div>"; };
+      var stat = function (cls, icon, k, id, tag) { return '<div class="card stat ' + cls + '"><div class="k">' + ic(icon) + "<span>" + k + '</span><span class="pt">' + tag + '</span></div><div class="v" id="' + id + '">' + (u ? "…" : "—") + '</div><div class="s" id="' + id + '-s">' + (u ? "" : "Not connected yet") + "</div></div>"; };
       var waiting = function (id) { return '<div id="' + id + '">' + (u ? loadingHtml("") : '<p class="muted" style="margin:0">Connect the visitor counter to see this.</p>') + "</div>"; };
       var tiles = posts.slice(0, 4).map(function (p) {
-        return '<a class="tile" href="#/edit/' + p.lang + "/" + encodeURIComponent(p.d.slug) + '"><img src="' + esc(siteUrl(p.d.image || "/assets/img/vitals.webp")) + '" alt="" loading="lazy">' +
-          '<b dir="' + (p.lang === "en" ? "ltr" : "rtl") + '">' + esc(p.d.title) + '</b><small>' + (p.d.draft ? '<span class="tag draft">Draft</span>' : '<span class="tag live">Live</span>') + esc(fmtDate(p.d.date)) + "</small></a>";
+        return '<a class="tile" href="' + (canEdit(p) ? "#/edit/" + p.lang + "/" + encodeURIComponent(p.d.slug) + '"' : esc(postUrl(p)) + '" target="_blank" rel="noopener"') + '><img src="' + esc(siteUrl(p.d.image || "/assets/img/vitals.webp")) + '" alt="" loading="lazy">' +
+          '<b translate="no" dir="' + (p.lang === "en" ? "ltr" : "rtl") + '">' + esc(p.d.title) + '</b><small>' + (p.d.draft ? '<span class="tag draft">Draft</span>' : '<span class="tag live">Live</span>') + esc(fmtDate(p.d.date)) + "</small></a>";
       }).join("");
       var h =
         '<div class="grid g4">' +
-        stat("pur", "users", "Visitors today", "st-today") +
-        stat("", "users", "Visitors · 7 days", "st-week") +
-        stat("", "eye", "Page views · 30 days", "st-month") +
-        '<div class="card stat"><div class="k">' + ic("article") + 'Published articles</div><div class="v">' + live.length + '</div><div class="s">Arabic ' + ar + " · English " + en + (drafts ? " · " + drafts + " draft" + (drafts > 1 ? "s" : "") : "") + "</div></div></div>" +
+        stat("pur", "users", "Visitors", "st-today", "Today") +
+        stat("", "visit", "Visitors", "st-week", "7 days") +
+        stat("", "eye", "Page views", "st-month", "30 days") +
+        '<div class="card stat"><div class="k">' + ic("article") + '<span>Published articles</span><span class="pt">Live</span></div><div class="v">' + live.length + '</div><div class="s">' + tr("Arabic ", "عربي ") + ar + tr(" · English ", " · إنجليزي ") + en + (drafts ? " · " + drafts + tr(" draft" + (drafts > 1 ? "s" : ""), " مسودة") : "") + "</div></div></div>" +
         '<div class="grid g3 sec">' +
-        '<div class="card glow"><div class="cta-ic">' + ic(u ? "plus" : "chart") + "</div>" + (u
-          ? '<h2>Share something helpful</h2><p>New articles help families find you on Google. Write one in a few minutes.</p><a class="btn pri" href="#/new">' + ic("plus") + "Write a new article</a>"
-          : '<h2>See who visits your website</h2><p>Connect the free visitor counter once. Then all your numbers show up right here.</p><button class="btn pri" id="go-umami">' + ic("chart") + "Connect visitor counter</button>") + "</div>" +
+        '<div class="card glow"><div class="cta-ic">' + ic(!u && isBoss() ? "chart" : "plus") + "</div>" + (!u && isBoss()
+          ? '<h2>See who visits your website</h2><p>Connect the free visitor counter once. Then all your numbers show up right here.</p><button class="btn pri" id="go-umami">' + ic("chart") + "<span>Connect visitor counter</span></button>"
+          : can("write") ? '<h2>Share something helpful</h2><p>New articles help families find you on Google. Write one in a few minutes.</p><a class="btn pri" href="#/new">' + ic("plus") + "<span>Write a new article</span></a>"
+          : '<h2>Welcome to the dashboard</h2><p>Here you can follow the website visitors and the latest articles.</p><a class="btn pri" href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + "<span>Open website</span></a>") + "</div>" +
         '<div class="card"><h2>' + ic("eye") + 'Top pages <small class="muted">· 30 days</small></h2>' + waiting("u-pages") + "</div>" +
-        '<div class="card wide"><div class="card-h"><h2>' + ic("posts") + 'Latest articles</h2><a class="btn sm" href="#/posts">See all</a></div>' +
+        '<div class="card wide"><div class="card-h"><h2>' + ic("posts") + 'Latest articles</h2>' + (can("posts") ? '<a class="rb sm" href="#/posts" title="See all" aria-label="See all">' + ic("arrow") + "</a>" : "") + '</div>' +
         (tiles ? '<div class="tiles">' + tiles + "</div>" : '<p class="muted">No articles yet.</p>') + "</div></div>" +
         '<div class="card sec"><div class="card-h"><h2>' + ic("chart") + 'Website traffic</h2><div class="pills" id="rng">' +
         [[7, "7D"], [14, "14D"], [30, "1M"], [90, "3M"]].map(function (r) { return '<button class="pill' + (r[0] === RANGE ? " on" : "") + '" data-r="' + r[0] + '">' + r[1] + "</button>"; }).join("") +
@@ -311,7 +466,7 @@
       $("#main").innerHTML = h;
       if ($("#go-umami")) $("#go-umami").onclick = setupUmami;
       $$("#rng .pill").forEach(function (b) {
-        b.onclick = function () { if (!u) return setupUmami(); RANGE = +b.dataset.r; $$("#rng .pill").forEach(function (x) { x.classList.toggle("on", x === b); }); loadChart(); };
+        b.onclick = function () { if (!u) return isBoss() ? setupUmami() : null; RANGE = +b.dataset.r; $$("#rng .pill").forEach(function (x) { x.classList.toggle("on", x === b); }); loadChart(); };
       });
       watchDeploy();
       if (u) loadVisitors();
@@ -321,9 +476,9 @@
     var now = Date.now();
     function set(id, v, s) { var el = $("#" + id); if (el) el.textContent = v; if (s != null && $("#" + id + "-s")) $("#" + id + "-s").textContent = s; }
     var fail = function () { set("st-today", "—", "Couldn’t load"); };
-    um("/stats", { startAt: dayStart(0), endAt: now }).then(function (s) { set("st-today", num(val(s.visitors)), num(val(s.pageviews)) + " page views"); }).catch(fail);
-    um("/stats", { startAt: dayStart(6), endAt: now }).then(function (s) { set("st-week", num(val(s.visitors)), num(val(s.pageviews)) + " page views"); }).catch(function () { set("st-week", "—"); });
-    um("/stats", { startAt: dayStart(29), endAt: now }).then(function (s) { set("st-month", num(val(s.pageviews)), num(val(s.visitors)) + " visitors"); }).catch(function () { set("st-month", "—"); });
+    um("/stats", { startAt: dayStart(0), endAt: now }).then(function (s) { set("st-today", num(val(s.visitors)), num(val(s.pageviews)) + tr(" page views", " مشاهدة")); }).catch(fail);
+    um("/stats", { startAt: dayStart(6), endAt: now }).then(function (s) { set("st-week", num(val(s.visitors)), num(val(s.pageviews)) + tr(" page views", " مشاهدة")); }).catch(function () { set("st-week", "—"); });
+    um("/stats", { startAt: dayStart(29), endAt: now }).then(function (s) { set("st-month", num(val(s.pageviews)), num(val(s.visitors)) + tr(" visitors", " زائر")); }).catch(function () { set("st-month", "—"); });
     loadChart();
     var start30 = dayStart(29);
     function list(id, type, label, icon, bars) {
@@ -370,12 +525,12 @@
       '<path d="' + area + '" fill="url(#ga)"/><path d="' + line + '" fill="none" stroke="url(#gl)" stroke-width="2.4" stroke-linecap="round"/>' +
       '<line id="lc-v" y1="' + T + '" y2="' + (H - B) + '" stroke="rgba(90,62,152,.35)" stroke-dasharray="3 4"/><circle id="lc-d" r="6" fill="#fff" stroke="#5A3E98" stroke-width="3"/></svg><div class="tip" id="lc-t"></div>';
     var xs = $(".lc-x", el), every = Math.ceil(pts.length / 7);
-    xs.innerHTML = pts.map(function (p, i) { return i % every === 0 || i === pts.length - 1 ? "<span>" + p.d.getDate() + " " + AR_M[p.d.getMonth()] + "</span>" : ""; }).join("");
+    xs.innerHTML = pts.map(function (p, i) { return i % every === 0 || i === pts.length - 1 ? "<span>" + p.d.getDate() + " " + (LANG === "ar" ? AR_MA : AR_M)[p.d.getMonth()] + "</span>" : ""; }).join("");
     function show(i) {
       var p = pts[i], q = xy[i];
       $("#lc-v").setAttribute("x1", q[0]); $("#lc-v").setAttribute("x2", q[0]); $("#lc-d").setAttribute("cx", q[0]); $("#lc-d").setAttribute("cy", q[1]);
       var t = $("#lc-t"); t.style.left = Math.min(Math.max(q[0], 60), W - 60) + "px"; t.style.top = q[1] + "px"; t.classList.toggle("below", q[1] < 70);
-      t.innerHTML = "<span>" + p.d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + "</span><b>" + p.y + " page view" + (p.y === 1 ? "" : "s") + "</b>";
+      t.innerHTML = "<span>" + p.d.toLocaleDateString(LOC, { weekday: "short", day: "numeric", month: "short" }) + "</span><b>" + p.y + tr(" page view" + (p.y === 1 ? "" : "s"), " مشاهدة") + "</b>";
     }
     var best = 0; pts.forEach(function (p, i) { if (p.y >= pts[best].y) best = i; }); show(best);
     box.addEventListener("pointermove", function (e) { var r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W; var i = Math.round((x - L) / ((W - L - R) / Math.max(1, pts.length - 1))); show(Math.max(0, Math.min(pts.length - 1, i))); });
@@ -387,7 +542,7 @@
     var map = { "/": "Home (Arabic)", "/en/": "Home (English)", "/blog": "Blog (Arabic)", "/en/blog": "Blog (English)", "/services": "Services", "/en/services": "Services (English)", "/request": "Request a nurse", "/en/request": "Request a nurse (English)", "/contact": "Contact", "/en/contact": "Contact (English)", "/faq": "FAQ", "/en/faq": "FAQ (English)", "/about": "About", "/en/about": "About (English)", "/careers": "Careers", "/en/careers": "Careers (English)" };
     if (map[p]) return map[p];
     var m = p.match(/^\/(en\/)?blog\/(.+)$/);
-    if (m) { var post = findPost(m[1] ? "en" : "ar", m[2]); return "Article: " + (post ? post.d.title : m[2]); }
+    if (m) { var post = findPost(m[1] ? "en" : "ar", m[2]); return tr("Article: ", "مقال: ") + (post ? post.d.title : m[2]); }
     return p;
   }
   function refName(x) {
@@ -403,7 +558,7 @@
   function viewPosts() {
     shell("posts", loadingHtml());
     loadPosts().then(function () {
-      $("#main").innerHTML = '<div class="h"><div><h1>All articles</h1><p id="p-count"></p></div><a class="btn pri" href="#/new">' + ic("plus") + 'New article</a></div>' +
+      $("#main").innerHTML = '<div class="h"><div><h1>All articles</h1><p id="p-count"></p></div>' + (can("write") ? '<a class="btn pri" href="#/new">' + ic("plus") + '<span>New article</span></a>' : "") + '</div>' +
         '<div class="tools"><input class="inp" id="p-q" type="search" placeholder="Search titles..." value="' + esc(listState.q) + '">' +
         '<div class="chips" id="p-f">' + [["all", "All"], ["ar", "Arabic"], ["en", "English"], ["draft", "Drafts"]].map(function (c) { return '<button class="chip' + (listState.f === c[0] ? " on" : "") + '" data-f="' + c[0] + '">' + c[1] + "</button>"; }).join("") + "</div></div>" +
         '<div class="plist" id="p-list"></div>';
@@ -418,23 +573,24 @@
       if (f === "ar" || f === "en") { if (p.lang !== f) return false; } else if (f === "draft" && !p.d.draft) return false;
       return !q || (String(p.d.title) + " " + String(p.d.description || "")).toLowerCase().indexOf(q) >= 0;
     });
-    $("#p-count").textContent = S.posts.length + (S.posts.length === 1 ? " article" : " articles") + (rows.length !== S.posts.length ? " · showing " + rows.length : "");
+    $("#p-count").textContent = S.posts.length + tr(S.posts.length === 1 ? " article" : " articles", " مقال") + (rows.length !== S.posts.length ? tr(" · showing ", " · المعروض ") + rows.length : "");
     var el = $("#p-list");
     if (!rows.length) { el.innerHTML = '<div class="card empty">' + (S.posts.length ? "No articles match your search." : "No articles yet. Tap \"New article\" to write your first one.") + "</div>"; return; }
     el.innerHTML = rows.map(function (p, i) {
       var img = siteUrl(p.d.image || "/assets/img/vitals.webp");
       return '<div class="card prow"><img src="' + esc(img) + '" alt="" loading="lazy" class="pimg">' +
-        '<div class="m"><b dir="' + (p.lang === "en" ? "ltr" : "rtl") + '">' + esc(p.d.title || "(No title)") + '</b><small><span class="tag">' + LANGS[p.lang] + '</span>' +
+        '<div class="m"><b translate="no" dir="' + (p.lang === "en" ? "ltr" : "rtl") + '">' + esc(p.d.title || tr("(No title)", "(بدون عنوان)")) + '</b><small><span class="tag">' + LANGS[p.lang] + '</span>' +
         (p.d.draft ? '<span class="tag draft">Draft</span>' : '<span class="tag live">Published</span>') + "<span>" + esc(fmtDate(p.d.date)) + "</span></small></div>" +
-        '<div class="a"><a class="btn sm" href="#/edit/' + p.lang + "/" + encodeURIComponent(p.d.slug) + '">' + ic("edit") + "Edit</a>" +
-        (p.d.draft ? "" : '<a class="btn sm ghost" href="' + esc(postUrl(p)) + '" target="_blank" rel="noopener">' + ic("eye") + "View</a>") +
-        '<button class="btn sm danger" data-del="' + S.posts.indexOf(p) + '">' + ic("trash") + "Delete</button></div></div>";
+        '<div class="a">' + (canEdit(p) ? '<a class="btn sm" href="#/edit/' + p.lang + "/" + encodeURIComponent(p.d.slug) + '">' + ic("edit") + "<span>Edit</span></a>" : "") +
+        (p.d.draft ? "" : '<a class="btn sm ghost" href="' + esc(postUrl(p)) + '" target="_blank" rel="noopener">' + ic("eye") + "<span>View</span></a>") +
+        (can("delete") ? '<button class="btn sm danger" data-del="' + S.posts.indexOf(p) + '">' + ic("trash") + "<span>Delete</span></button>" : "") + "</div></div>";
     }).join("");
     $$("img.pimg", el).forEach(function (im) { im.addEventListener("error", function () { im.style.visibility = "hidden"; }); });
     $$("[data-del]", el).forEach(function (b) { b.onclick = function () { deletePost(S.posts[+b.dataset.del]); }; });
   }
   function deletePost(p) {
-    confirmBox("Delete this article?", "\"" + p.d.title + "\" will be removed from the website for good. You can’t undo this.", "Delete", true).then(function (ok) {
+    if (!can("delete")) return;
+    confirmBox("Delete this article?", "«" + p.d.title + "» " + tr("will be removed from the website for good. You can’t undo this.", "سيتم حذفه من الموقع نهائيًا. لا يمكن التراجع عن ذلك."), "Delete", true).then(function (ok) {
       if (!ok) return;
       toast("Deleting...", false, 0);
       delFile(p.path, p.sha, "Delete article: " + p.d.slug).then(function () {
@@ -590,6 +746,8 @@
     loadPosts().then(function () {
       var orig = slug ? findPost(L, slug) : null;
       if (slug && !orig) { $("#main").innerHTML = '<div class="card empty">This article doesn’t exist. It may have been deleted.<br><br><a class="btn" href="#/posts">All articles</a></div>'; return; }
+      if (orig && !canEdit(orig)) { $("#main").innerHTML = '<div class="card empty">This article is live on the website. Only someone who can publish can change it. Ask the manager.<br><br><a class="btn" href="#/posts">All articles</a></div>'; return; }
+      var pub = can("publish");
       var d = orig ? orig.d : { title: "", description: "", date: today(), image: "", image_alt: "", body: "", draft: false };
       E = { orig: orig, lang: orig ? orig.lang : (listState.f === "en" ? "en" : "ar"), cover: d.image || "", coverBlob: null, slugTouched: !!orig, pending: {} };
       var title = orig ? "Edit article" : "New article";
@@ -609,8 +767,10 @@
         '<div class="rte" id="e-body" contenteditable="true" data-ph="Start writing here... Use the Heading button for headings." spellcheck="true"></div></div>' +
         "</div></div>" +
         '<aside class="ed-side">' +
-        '<div class="card ed-actions acts"><button class="btn pri" data-save="pub">' + ic("rocket") + (orig && !orig.d.draft ? "Save changes" : "Publish") + '</button><button class="btn" data-save="draft">Save as draft</button>' +
-        (orig ? '<button class="btn danger sm" id="e-del">' + ic("trash") + "Delete article</button>" : "") + "</div>" +
+        '<div class="card ed-actions acts">' + (pub ? '<button class="btn pri" data-save="pub">' + ic("rocket") + "<span>" + (orig && !orig.d.draft ? "Save changes" : "Publish") + "</span></button>" : "") +
+        ('<button class="btn' + (pub ? "" : " pri") + '" data-save="draft">Save as draft</button>') +
+        (pub ? "" : '<p class="muted" style="margin:4px 0 0;font-size:13px">Your article is saved as a draft. The manager will check it and publish it.</p>') +
+        (orig && can("delete") ? '<button class="btn danger sm" id="e-del">' + ic("trash") + "<span>Delete article</span></button>" : "") + "</div>" +
         '<div class="card"><h2>' + ic("image") + 'Cover photo</h2><div class="cover" id="e-cover" role="button" tabindex="0"></div>' +
         '<div class="cover-act"><button class="btn sm" id="e-cover-pick">Choose photo</button><button class="btn sm ghost" id="e-cover-rm">Remove</button></div>' +
         '<label class="fld" style="margin:12px 0 0"><span>Photo description (for Google)</span><input class="inp" id="e-alt" placeholder="Example: A nurse checking a patient’s blood pressure at home" value="' + esc(d.image_alt || "") + '"></label></div>' +
@@ -623,7 +783,8 @@
         '<label class="fld" style="margin:10px 0 0"><span>Article link</span><input class="inp ltr" id="e-slug" dir="ltr" placeholder="how-to-prepare-home" value="' + esc(d.slug || "") + '">' +
         '<small>Small English letters, numbers and dashes only. It is made from the title for you. Use the same link for the Arabic article and its English version. If you change the link of a live article, the old link sends visitors to the new one automatically.</small><small dir="ltr" id="e-url" style="word-break:break-all"></small></label></details>' +
         "</div></aside></div>" +
-        '<div class="ed-bar"><button class="btn" data-save="draft">Draft</button><button class="btn pri" data-save="pub">' + ic("rocket") + (orig && !orig.d.draft ? "Save" : "Publish") + "</button></div>";
+        '<div class="ed-bar">' + ('<button class="btn' + (pub ? "" : " pri") + '" data-save="draft">' + (pub ? "Draft" : "Save as draft") + "</button>") +
+        (pub ? '<button class="btn pri" data-save="pub">' + ic("rocket") + "<span>" + (orig && !orig.d.draft ? "Save" : "Publish") + "</span></button>" : "") + "</div>";
 
       var body = $("#e-body");
       body.innerHTML = mdToHtml(d.body);
@@ -652,7 +813,7 @@
     E.lang = L; var b = $("#e-body"); b.dir = L === "en" ? "ltr" : "rtl"; $("#e-title").dir = $("#e-desc").dir = b.dir;
     if ($("#e-lang")) $$("#e-lang button").forEach(function (x) { x.classList.toggle("on", x.dataset.l === L); });
   }
-  function countDesc() { var n = $("#e-desc").value.trim().length, c = $("#e-dcount"); c.textContent = n + " characters"; c.className = "count" + (n > 170 ? " over" : ""); }
+  function countDesc() { var n = $("#e-desc").value.trim().length, c = $("#e-dcount"); c.textContent = n + tr(" characters", " حرف"); c.className = "count" + (n > 170 ? " over" : ""); }
   function showUrl() { var s = $("#e-slug").value.trim() || slugify($("#e-title").value); $("#e-url").textContent = s ? SITE + (E.lang === "en" ? "en/" : "") + "blog/" + s + ".html" : ""; }
   function drawCover() {
     var c = $("#e-cover");
@@ -733,6 +894,7 @@
     });
   }
   function save(asDraft) {
+    if (!can("publish")) asDraft = true;
     var title = $("#e-title").value.trim(), desc = $("#e-desc").value.replace(/\s+/g, " ").trim(), body = $("#e-body");
     var slug = slugify($("#e-slug").value.trim()) || slugify(title);
     if (!title) { toast("Please add a title first.", true); $("#e-title").focus(); return; }
@@ -838,7 +1000,7 @@
           var inp = $('[data-k="' + x[0] + '"]'), v = inp.value.trim().replace(/^["']|["']$/g, ""), e = $('[data-e="' + x[0] + '"]');
           if (x[0] === "GA4_ID" || x[0] === "GTM_ID" || x[0] === "GOOGLE_ADS_ID") v = v.toUpperCase();
           inp.value = v; e.textContent = "";
-          if (v && !x[3].test(v)) { e.textContent = "This doesn’t look right. Example: " + x[2]; bad = true; }
+          if (v && !x[3].test(v)) { e.textContent = tr("This doesn’t look right. Example: ", "هذه القيمة غير صحيحة. مثال: ") + x[2]; bad = true; }
           vals[x[0]] = v;
         }); });
         if (bad) { toast("Please fix the boxes marked in red.", true); return; }
@@ -855,60 +1017,89 @@
     }).catch(function () { $("#main").innerHTML = '<div class="card empty">Can’t load the settings right now. Check your internet and try again.</div>'; });
   }
 
-  /* ---------- password + visitor counter ---------- */
+  /* ---------- my password ---------- */
   function changePassword() {
     $("#menu-pop") && ($("#menu-pop").hidden = true);
-    modal('<h1>Change password</h1><p class="muted">Your new password starts working in 1 to 2 minutes.</p>' +
+    modal('<h1>Change my password</h1><p class="muted">Your new password works right away on this device, and on other devices in 1 to 2 minutes.</p>' +
+      '<label class="fld"><span>Current password</span><input class="inp ltr" type="password" id="c-0" autocomplete="current-password"></label>' +
       '<label class="fld"><span>New password (at least 10 characters)</span><input class="inp ltr" type="password" id="c-1" autocomplete="new-password"></label>' +
-      '<label class="fld"><span>Type it again</span><input class="inp ltr" type="password" id="c-2" autocomplete="new-password"></label>' +
+      '<label class="fld"><span>Type the new password again</span><input class="inp ltr" type="password" id="c-2" autocomplete="new-password"></label>' +
       '<div class="err" id="c-err"></div><div class="row"><button class="btn pri" id="c-ok">Save</button><button class="btn ghost" id="c-no">Cancel</button></div>',
       function (box, close) {
         $("#c-no", box).onclick = close;
         $("#c-ok", box).onclick = function () {
-          var a = $("#c-1", box).value, b = $("#c-2", box).value, err = $("#c-err", box), btn = this;
+          var old = $("#c-0", box).value, a = $("#c-1", box).value, b = $("#c-2", box).value, err = $("#c-err", box), btn = this;
           if (a.length < 10) { err.textContent = "The password needs at least 10 characters."; return; }
           if (a !== b) { err.textContent = "The two passwords don’t match."; return; }
-          btn.disabled = true; err.className = "err"; err.textContent = "Saving...";
-          saveAuth(S.vault, a, "Change admin password").then(function () { close(); toast("Password changed ✓"); })
-            .catch(function () { btn.disabled = false; err.textContent = "Something went wrong. Please try again."; });
+          btn.disabled = true; err.textContent = "Saving...";
+          getFile(AUTH_FILE).then(function (f) {
+            var j = JSON.parse(f.text), id = me().id, entry = j.logins && j.logins[id];
+            if (!entry) throw { msg: "Your account was not found. Ask the manager." };
+            return unwrapKey(entry, old).catch(function () { throw { msg: "Your current password is wrong." }; }).then(function (raw) {
+              return wrapKey(raw, a).then(function (e2) { j.logins[id] = e2; return writeAuth(j, "Change password", f.sha); });
+            });
+          }).then(function () { close(); toast("Password changed ✓"); })
+            .catch(function (e) { btn.disabled = false; err.textContent = (e && e.msg) || "Something went wrong. Please try again."; });
         };
       });
   }
+
+  /* ---------- website connection (GitHub key), manager only ---------- */
+  function updateToken(why) {
+    modal('<h1>Update GitHub key</h1><p class="muted">' + esc(why || "The dashboard saves your work on GitHub with this key. Paste a new key if the old one stopped working or after someone leaves the team.") + "</p>" +
+      '<label class="fld"><span>New GitHub key (token)</span><input class="inp ltr" id="t-new" type="password" autocomplete="off"><small>Fine-grained token for the website repository only. Contents: Read and write. Actions: Read-only.</small></label>' +
+      '<div class="err" id="t-err"></div><div class="row"><button class="btn pri" id="t-ok">Save</button><button class="btn ghost" id="t-no">Cancel</button></div>',
+      function (box, close) {
+        $("#t-no", box).onclick = close;
+        $("#t-ok", box).onclick = function () {
+          var tok = $("#t-new", box).value.trim(), err = $("#t-err", box), btn = this;
+          if (!tok) { err.textContent = "Please paste the key."; return; }
+          btn.disabled = true; err.textContent = "Checking...";
+          checkToken(tok).then(function (bad) {
+            if (bad) throw { msg: bad };
+            var old = S.vault.token; S.vault.token = tok;                      // save with the new key
+            return loadTeam().then(function (t) { t.data.token = tok; return saveTeam(t, "Update GitHub key"); })
+              .catch(function (e) { S.vault.token = old; throw e; });
+          }).then(function () { saveSession(S.vault); close(); toast("GitHub key updated ✓"); route(true); })
+            .catch(function (e) { btn.disabled = false; err.textContent = (e && e.msg) || "Something went wrong. Please try again."; });
+        };
+      });
+  }
+
+  /* ---------- visitor counter (Umami), manager only ---------- */
   function setupUmami() {
     $("#menu-pop") && ($("#menu-pop").hidden = true);
-    modal('<h1>Connect visitor counter</h1><p class="muted">We use Umami (free). You only do this once:</p>' +
-      '<ol style="margin:0 0 16px;padding-inline-start:20px;font-size:14px;line-height:1.9">' +
-      '<li>Go to <a href="https://cloud.umami.is/signup" target="_blank" rel="noopener">cloud.umami.is</a> and make a free account.</li>' +
-      '<li>Tap <b>Add website</b>, type the website name and link, then copy the <b>Website ID</b>.</li>' +
-      '<li>Go to <b>Settings → API keys</b>, make a new key and copy it.</li></ol>' +
+    if (!isBoss()) return;
+    modal('<h1>Connect visitor counter</h1><p class="muted">' + tr("We use Umami (free). You only do this once:", "نستخدم Umami (مجاني). تعملها مرة واحدة بس:") + "</p>" +
+      '<ol translate="no" style="margin:0 0 16px;padding-inline-start:20px;font-size:14px;line-height:1.9">' +
+      tr('<li>Go to <a href="https://cloud.umami.is/signup" target="_blank" rel="noopener">cloud.umami.is</a> and make a free account.</li>' +
+        '<li>Tap <b>Add website</b>, type the website name and link, then copy the <b>Website ID</b>.</li>' +
+        '<li>Go to <b>Settings → API keys</b>, make a new key and copy it.</li>',
+        '<li>ادخل على <a href="https://cloud.umami.is/signup" target="_blank" rel="noopener">cloud.umami.is</a> واعمل حساب مجاني.</li>' +
+        '<li>اضغط <b>Add website</b>، واكتب اسم الموقع ورابطه، وبعدين انسخ <b>Website ID</b>.</li>' +
+        '<li>ادخل <b>Settings ← API keys</b>، اعمل مفتاح جديد وانسخه.</li>') + "</ol>" +
       '<label class="fld"><span>Website ID</span><input class="inp ltr" id="u-id" dir="ltr" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" value="' + esc(umamiId()) + '"></label>' +
       '<label class="fld"><span>API key</span><input class="inp ltr" id="u-key" dir="ltr" type="password" autocomplete="off" placeholder="' + (S.vault.umami ? "Saved (type a new key to change it)" : "api_...") + '"></label>' +
-      '<label class="fld"><span>Your dashboard password</span><input class="inp ltr" id="u-pass" type="password" autocomplete="current-password"><small>We need it to save the key safely (encrypted).</small></label>' +
       '<div class="err" id="u-err"></div><div class="row"><button class="btn pri" id="u-ok">Save</button><button class="btn ghost" id="u-no">Cancel</button></div>',
       function (box, close) {
         $("#u-no", box).onclick = close;
         $("#u-ok", box).onclick = function () {
-          var id = $("#u-id", box).value.trim(), key = $("#u-key", box).value.trim() || S.vault.umami || "", pass = $("#u-pass", box).value, err = $("#u-err", box), btn = this;
+          var id = $("#u-id", box).value.trim(), key = $("#u-key", box).value.trim() || S.vault.umami || "", err = $("#u-err", box), btn = this;
           if (!/^[0-9a-f-]{36}$/i.test(id)) { err.textContent = "This Website ID doesn’t look right. Copy it exactly from Umami."; return; }
           if (!key) { err.textContent = "Please add the API key."; return; }
-          if (!pass) { err.textContent = "Please type your dashboard password."; return; }
-          btn.disabled = true; err.className = "err"; err.textContent = "Checking...";
-          fetchAuthBox().then(function (box2) { return box2 ? unseal(box2, pass) : Promise.reject("nobox"); })
-            .catch(function () { throw { msg: "Wrong dashboard password." }; })
-            .then(function () {
-              return fetch(UMAMI_API + "/websites/" + id + "/stats?startAt=" + dayStart(0) + "&endAt=" + Date.now(), { headers: { "x-umami-api-key": key, Accept: "application/json" } })
-                .catch(function () { throw { msg: "Can’t reach Umami. Check your internet and try again." }; })
-                .then(function (r) { if (!r.ok) throw { msg: r.status === 401 || r.status === 403 ? "This API key doesn’t work, or it can’t access this website." : r.status === 404 ? "This Website ID was not found." : "Umami returned an error (" + r.status + ")." }; });
-            })
+          btn.disabled = true; err.textContent = "Checking...";
+          fetch(UMAMI_API + "/websites/" + id + "/stats?startAt=" + dayStart(0) + "&endAt=" + Date.now(), { headers: { "x-umami-api-key": key, Accept: "application/json" } })
+            .catch(function () { throw { msg: "Can’t reach Umami. Check your internet and try again." }; })
+            .then(function (r) { if (!r.ok) throw { msg: r.status === 401 || r.status === 403 ? "This API key doesn’t work, or it can’t access this website." : r.status === 404 ? "This Website ID was not found." : tr("Umami returned an error (", "Umami رجّع خطأ (") + r.status + ")." }; })
             .then(function () {
               err.textContent = "Saving...";
-              var v = { token: S.vault.token, umami: key };
-              return saveAuth(v, pass, "Connect visitor counter").then(function () { saveSession(v); return getFile(CFG_FILE); }).then(function (f) {
-                var t = f.text;
-                if (/UMAMI_WEBSITE_ID:\s*"[^"]*"/.test(t)) t = t.replace(/UMAMI_WEBSITE_ID:\s*"[^"]*"/, 'UMAMI_WEBSITE_ID: "' + id + '"');
-                else t = t.replace(/(GA4_ID:[^\n]*\n)/, '$1  UMAMI_WEBSITE_ID: "' + id + '",  // عداد الزوار (Umami) — بيتظبط من لوحة التحكم\n');
-                return t === f.text ? null : putFile(CFG_FILE, textB64(t), "Connect visitor counter", f.sha);
-              });
+              return loadTeam().then(function (t) { t.data.umami = key; return saveTeam(t, "Connect visitor counter"); })
+                .then(function () { S.vault.umami = key; saveSession(S.vault); return getFile(CFG_FILE); }).then(function (f) {
+                  var t = f.text;
+                  if (/UMAMI_WEBSITE_ID:\s*"[^"]*"/.test(t)) t = t.replace(/UMAMI_WEBSITE_ID:\s*"[^"]*"/, 'UMAMI_WEBSITE_ID: "' + id + '"');
+                  else t = t.replace(/(GA4_ID:[^\n]*\n)/, '$1  UMAMI_WEBSITE_ID: "' + id + '",  // عداد الزوار (Umami) — بيتظبط من لوحة التحكم\n');
+                  return t === f.text ? null : putFile(CFG_FILE, textB64(t), "Connect visitor counter", f.sha);
+                });
             })
             .then(function () { window.SITE_CONFIG = window.SITE_CONFIG || {}; window.SITE_CONFIG.UMAMI_WEBSITE_ID = id; close(); toast("Visitor counter connected ✓ Counting starts after the website updates (about 1 minute).", false, 5000); route(true); })
             .catch(function (e) { btn.disabled = false; err.textContent = (e && e.msg) || "Something went wrong. Please try again."; });
@@ -916,36 +1107,214 @@
       });
   }
 
+  /* ---------- team (manager only) ---------- */
+  var USER_RE = /^[a-z0-9._-]{3,30}$/i;
+  function makePassword() {
+    var abc = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(12)), s = "";
+    for (var i = 0; i < r.length; i++) { s += abc[r[i] % abc.length]; if (i === 3 || i === 7) s += "-"; }
+    return s;
+  }
+  function permLabel(p) { var x = PERMS.filter(function (q) { return q[0] === p; })[0]; return x ? tr(x[1], x[2]) : p; }
+  // load the newest copy, change it, save it (so two managers don't overwrite each other)
+  function teamChange(fn, msg) { return loadTeam().then(function (t) { return Promise.resolve(fn(t)).then(function () { return saveTeam(t, msg); }); }); }
+  function viewUsers() {
+    shell("users", loadingHtml());
+    loadTeam().then(function (t) {
+      var users = t.data.users || [], my = me().id;
+      var rows = users.map(function (u) {
+        var boss = u.role === "manager";
+        var chips = boss ? '<span class="tag">Everything</span>' : (u.perms && u.perms.length ? u.perms.map(function (p) { return '<span class="tag soft" translate="no">' + esc(permLabel(p)) + "</span>"; }).join("") : '<span class="tag draft">No access yet</span>');
+        return '<div class="card urow"><span class="ava big" translate="no">' + esc(String(u.name || u.u).charAt(0).toUpperCase()) + "</span>" +
+          '<div class="m"><b><span translate="no">' + esc(u.name || u.u) + "</span>" + (u.id === my ? ' <small class="muted">(you)</small>' : "") + "</b>" +
+          '<small><span class="tag ' + (boss ? "boss" : "") + '">' + (boss ? "Manager" : "Staff") + '</span><span dir="ltr" translate="no">@' + esc(u.u) + "</span></small>" +
+          '<div class="chips2">' + chips + "</div></div>" +
+          '<div class="a"><button class="btn sm" data-edit="' + esc(u.id) + '">' + ic("edit") + "<span>Edit</span></button>" +
+          (u.id === my ? "" : '<button class="btn sm danger" data-rm="' + esc(u.id) + '">' + ic("trash") + "<span>Remove</span></button>") + "</div></div>";
+      }).join("");
+      $("#main").innerHTML =
+        '<div class="h"><div><h1>Team</h1><p>Give each person their own username and password, and choose what they can see.</p></div>' +
+        '<button class="btn pri" id="u-add">' + ic("useradd") + "<span>Add a person</span></button></div>" +
+        '<div class="plist">' + rows + "</div>" +
+        '<div class="grid g2 sec">' +
+        '<div class="card"><h2>' + ic("shield") + "Good to know</h2><ul class=\"tips\">" +
+        "<li>Managers can see and change everything, including this page.</li>" +
+        "<li>Staff only see the pages you tick for them.</li>" +
+        "<li>Send each password to the person privately, not in a group chat.</li>" +
+        "<li>When someone leaves, remove them here. Then update the GitHub key.</li></ul></div>" +
+        '<div class="card"><h2>' + ic("github") + "Website connection</h2>" +
+        '<p class="muted" style="margin-top:0">The dashboard saves your work on GitHub with a key. If saving stops working, or after someone leaves the team, put in a new key.</p>' +
+        '<button class="btn" id="u-token">' + ic("key") + "<span>Update GitHub key</span></button></div></div>";
+      $("#u-add").onclick = function () { userModal(t, null); };
+      $("#u-token").onclick = function () { updateToken(); };
+      $$("[data-edit]").forEach(function (b) { b.onclick = function () { userModal(t, users.filter(function (u) { return u.id === b.dataset.edit; })[0]); }; });
+      $$("[data-rm]").forEach(function (b) {
+        b.onclick = function () {
+          var u = users.filter(function (x) { return x.id === b.dataset.rm; })[0]; if (!u) return;
+          confirmBox(tr("Remove ", "حذف ") + (u.name || u.u) + "?", "This person will not be able to log in anymore.", "Remove", true).then(function (ok) {
+            if (!ok) return;
+            toast("Saving...", false, 0);
+            teamChange(function (t2) {
+              t2.data.users = (t2.data.users || []).filter(function (x) { return x.id !== u.id; });
+              delete t2.j.logins[u.id];
+            }, "Remove a team member").then(function () { toast("Removed ✓"); viewUsers(); })
+              .catch(function () { toast("Couldn’t save. Check your internet and try again.", true, 6000); });
+          });
+        };
+      });
+    }).catch(function (e) {
+      if (e && e.message === "401") return;
+      $("#main").innerHTML = '<div class="card empty">Can’t load the team right now. Check your internet and try again.</div>';
+    });
+  }
+  function userModal(t, u) {
+    var isNew = !u; u = u || { u: "", name: "", role: "staff", perms: ["dash", "posts", "write"] };
+    var boxes = PERMS.map(function (p) {
+      return '<label class="check"><input type="checkbox" data-p="' + p[0] + '"' + ((u.perms || []).indexOf(p[0]) >= 0 ? " checked" : "") + '><span translate="no">' + esc(tr(p[1], p[2])) + "</span></label>";
+    }).join("");
+    modal('<h1>' + (isNew ? "Add a person" : "Edit person") + "</h1>" +
+      '<label class="fld"><span>Full name</span><input class="inp" id="m-name" maxlength="60" value="' + esc(u.name || "") + '" placeholder="Example: Sara Ahmed"></label>' +
+      '<label class="fld"><span>Username</span><input class="inp ltr" id="m-user" dir="ltr" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(u.u || "") + '"' + (isNew ? "" : " disabled") + ' placeholder="sara"><small>' + (isNew ? "English letters and numbers, no spaces. They use it to log in." : "The username can’t be changed.") + "</small></label>" +
+      '<label class="fld"><span>' + (isNew ? "Password" : "New password (leave empty to keep the old one)") + '</span><div class="pw"><input class="inp ltr" id="m-pass" type="text" autocomplete="new-password" spellcheck="false"><button type="button" class="btn sm" id="m-gen">Make one</button></div><small>At least 10 characters.</small></label>' +
+      '<div class="fld"><span>Role</span><div class="seg" id="m-role"><button type="button" data-r="staff">Staff</button><button type="button" data-r="manager">Manager</button></div></div>' +
+      '<div class="fld" id="m-perms"><span>What can this person do?</span><div class="checks">' + boxes + "</div></div>" +
+      '<p class="muted" id="m-bossnote" style="font-size:13.5px">A manager can see and change everything, and can add or remove people.</p>' +
+      '<div class="err" id="m-err"></div><div class="row"><button class="btn pri" id="m-ok">Save</button><button class="btn ghost" id="m-no">Cancel</button></div>',
+      function (box, close) {
+        var role = u.role === "manager" ? "manager" : "staff";
+        function drawRole() { $$("#m-role button", box).forEach(function (b) { b.classList.toggle("on", b.dataset.r === role); }); $("#m-perms", box).hidden = role === "manager"; $("#m-bossnote", box).hidden = role !== "manager"; }
+        $$("#m-role button", box).forEach(function (b) { b.onclick = function () { role = b.dataset.r; drawRole(); }; });
+        drawRole();
+        // ticking "write", "publish" or "delete" also ticks "see the list of articles"; "publish" also ticks "write"
+        $$("[data-p]", box).forEach(function (c) {
+          c.onchange = function () {
+            var p = c.dataset.p, get = function (k) { return $('[data-p="' + k + '"]', box); };
+            if (c.checked && (p === "write" || p === "publish" || p === "delete")) get("posts").checked = true;
+            if (c.checked && p === "publish") get("write").checked = true;
+            if (!c.checked && p === "posts") ["write", "publish", "delete"].forEach(function (k) { get(k).checked = false; });
+            if (!c.checked && p === "write") get("publish").checked = false;
+          };
+        });
+        $("#m-gen", box).onclick = function () { $("#m-pass", box).value = makePassword(); };
+        $("#m-no", box).onclick = close;
+        $("#m-ok", box).onclick = function () {
+          var name = $("#m-name", box).value.replace(/\s+/g, " ").trim(), user = $("#m-user", box).value.trim().toLowerCase(), pass = $("#m-pass", box).value, err = $("#m-err", box), btn = this;
+          var perms = $$("[data-p]", box).filter(function (c) { return c.checked; }).map(function (c) { return c.dataset.p; });
+          if (!name) { err.textContent = "Please type the name."; return; }
+          if (isNew && !USER_RE.test(user)) { err.textContent = "The username needs 3 to 30 English letters or numbers, with no spaces."; return; }
+          if ((isNew || pass) && pass.length < 10) { err.textContent = "The password needs at least 10 characters."; return; }
+          if (role === "staff" && !perms.length) { err.textContent = "Tick at least one thing this person can do."; return; }
+          btn.disabled = true; err.textContent = "Saving...";
+          var raw = b64Bytes(S.vault.k), saved = null;
+          (isNew ? userId(user) : Promise.resolve(u.id)).then(function (id) {
+            return teamChange(function (t2) {
+              var list = t2.data.users = t2.data.users || [];
+              var cur = list.filter(function (x) { return x.id === id; })[0];
+              if (isNew && cur) throw { msg: "This username is already taken. Choose another one." };
+              if (!isNew && !cur) throw { msg: "This person was removed. Close this window and try again." };
+              if (!isNew && cur.role === "manager" && role !== "manager" && list.filter(function (x) { return x.role === "manager"; }).length < 2) throw { msg: "The team needs at least one manager. Make someone else a manager first." };
+              var rec = cur || { id: id, u: user }; rec.name = name; rec.role = role; rec.perms = role === "manager" ? [] : perms;
+              if (isNew) { rec.added = today(); list.push(rec); }
+              saved = rec;
+              return pass ? wrapKey(raw, pass).then(function (e) { t2.j.logins[id] = e; }) : null;
+            }, isNew ? "Add a team member" : "Update a team member");
+          }).then(function () {
+            if (saved.id === me().id) { S.vault.me = saved; saveSession(S.vault); }
+            close();
+            if (pass) shareLogin(saved, pass); else toast("Saved ✓");
+            if (saved.id === me().id && saved.role !== "manager") route(true); else viewUsers();
+          }).catch(function (e) { btn.disabled = false; err.textContent = (e && e.msg) || "Couldn’t save. Check your internet and try again."; });
+        };
+      });
+  }
+  function shareLogin(u, pass) {
+    var link = location.href.split("#")[0];
+    var text = tr("Dar Alamana dashboard", "لوحة تحكم دار الأمانة") + "\n" + link + "\n" + tr("Username: ", "اسم المستخدم: ") + u.u + "\n" + tr("Password: ", "كلمة المرور: ") + pass;
+    modal('<h1>Saved ✓</h1><p class="muted">Send these login details to the person privately. The password is shown only now.</p>' +
+      '<pre class="share" translate="no" dir="ltr">' + esc(text) + "</pre>" +
+      '<div class="row"><button class="btn pri" id="sh-copy">Copy</button><button class="btn ghost" id="sh-ok">Done</button></div>',
+      function (box, close) {
+        $("#sh-ok", box).onclick = close;
+        $("#sh-copy", box).onclick = function () {
+          var b = this;
+          (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { b.textContent = tr("Copied ✓", "تم النسخ ✓"); })
+            .catch(function () { var r = document.createRange(); r.selectNodeContents($(".share", box)); var s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+        };
+      });
+  }
+
   /* ---------- login ---------- */
   function viewLogin(box, msg) {
-    app.innerHTML = '<div class="login">' +
-      '<form class="g-card" id="g-login"' + (box ? "" : " hidden") + '><span class="logo-chip big"><img src="../assets/img/logo-icon.png" alt=""></span><h1>Dar Alamana Dashboard</h1><p>Type your password to log in</p>' +
-      '<label class="fld"><span>Password</span><input class="inp ltr" id="g-pass" type="password" autocomplete="current-password" required></label>' +
-      '<div class="err" id="g-err">' + esc(msg || "") + '</div><button class="btn pri" type="submit">Log in</button><button class="btn" type="button" id="g-renew">Update GitHub token</button></form>' +
-      '<form class="g-card" id="g-setup"' + (box ? " hidden" : "") + '><span class="logo-chip big"><img src="../assets/img/logo-icon.png" alt=""></span><h1>' + (box ? "Update GitHub token" : "First-time setup") + '</h1><p>Paste your GitHub token and choose a password.</p>' +
-      '<label class="fld"><span>GitHub token</span><input class="inp ltr" id="s-token" type="password" autocomplete="off" required></label>' +
-      '<label class="fld"><span>Password (at least 10 characters)</span><input class="inp ltr" id="s-pass" type="password" autocomplete="new-password" minlength="10" required></label>' +
-      '<label class="fld"><span>Type it again</span><input class="inp ltr" id="s-pass2" type="password" autocomplete="new-password" minlength="10" required></label>' +
-      '<div class="err" id="s-err"></div><button class="btn pri" type="submit">Save and log in</button>' + (box ? '<button class="btn" type="button" id="s-back">Back</button>' : "") + "</form>" +
+    var mode = !box ? "setup" : box.logins ? "team" : "old";
+    var logo = '<span class="logo-chip big"><img src="../assets/img/logo-icon.png" alt=""></span>';
+    app.innerHTML = '<div class="login"><div class="login-lang">' + langBtn("btn sm ghost") + "</div>" +
+      (mode !== "setup"
+        ? '<form class="g-card" id="g-login">' + logo + "<h1>Dar Alamana Dashboard</h1><p>" + (mode === "old" ? "New: everyone now logs in with a username. Choose a username for the manager account and type your current password." : "Type your username and password to log in") + "</p>" +
+          '<label class="fld"><span>Username</span><input class="inp ltr" id="g-user" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required' + (mode === "old" ? ' placeholder="admin"' : "") + "></label>" +
+          '<label class="fld"><span>Password</span><input class="inp ltr" id="g-pass" type="password" autocomplete="current-password" required></label>' +
+          '<div class="err" id="g-err">' + esc(msg || "") + '</div><button class="btn pri" type="submit">Log in</button>' +
+          '<p class="muted forgot">Forgot your password? Ask the manager to set a new one for you.</p></form>'
+        : '<form class="g-card" id="g-setup">' + logo + "<h1>First-time setup</h1><p>Paste your GitHub key and make the manager account.</p>" +
+          '<label class="fld"><span>GitHub key (token)</span><input class="inp ltr" id="s-token" type="password" autocomplete="off" required></label>' +
+          '<label class="fld"><span>Your name</span><input class="inp" id="s-name" maxlength="60" required></label>' +
+          '<label class="fld"><span>Username</span><input class="inp ltr" id="s-user" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required placeholder="admin"></label>' +
+          '<label class="fld"><span>Password (at least 10 characters)</span><input class="inp ltr" id="s-pass" type="password" autocomplete="new-password" minlength="10" required></label>' +
+          '<label class="fld"><span>Type it again</span><input class="inp ltr" id="s-pass2" type="password" autocomplete="new-password" minlength="10" required></label>' +
+          '<div class="err" id="s-err"></div><button class="btn pri" type="submit">Save and log in</button></form>') +
       '<div class="dev-sig"><span>© ' + new Date().getFullYear() + ' Ahmed Al Gamal</span><a href="https://wa.me/971507761628?text=' + encodeURIComponent("Hi Ahmed, I’m contacting you from the Dar Alamana dashboard") + '" target="_blank" rel="noopener">+971 50 776 1628</a></div></div>';
-    $("#g-renew").onclick = function () { $("#g-login").hidden = true; $("#g-setup").hidden = false; };
-    if ($("#s-back")) $("#s-back").onclick = function () { $("#g-login").hidden = false; $("#g-setup").hidden = true; };
+    $$("[data-act=lang]").forEach(function (b) { b.onclick = function () { switchLang(LANG === "ar" ? "en" : "ar"); }; });
+    if (mode === "setup") {
+      $("#g-setup").onsubmit = function (e) {
+        e.preventDefault(); var tok = $("#s-token").value.trim(), name = $("#s-name").value.trim(), user = $("#s-user").value.trim().toLowerCase(), p = $("#s-pass").value, b = $("button[type=submit]", this), err = $("#s-err");
+        if (!USER_RE.test(user)) { err.textContent = "The username needs 3 to 30 English letters or numbers, with no spaces."; return; }
+        if (p.length < 10) { err.textContent = "The password needs at least 10 characters."; return; }
+        if (p !== $("#s-pass2").value) { err.textContent = "The two passwords don’t match."; return; }
+        b.disabled = true; err.textContent = "";
+        checkToken(tok).then(function (why) {
+          if (why) throw why;
+          return newAuth(tok, "", user, name, p).then(function (x) {
+            S.vault = { token: tok, umami: "", k: bytesB64(x.raw), me: x.me };
+            return getFile(AUTH_FILE).then(function (f) { return writeAuth(x.j, "Set up the dashboard team", f && f.sha); }).then(function () { saveSession(S.vault); route(true); });
+          });
+        }).catch(function (why) { S.vault = null; err.textContent = typeof why === "string" ? why : "This key doesn’t work, or it can’t open the website files."; b.disabled = false; });
+      };
+      return;
+    }
     $("#g-login").onsubmit = function (e) {
-      e.preventDefault(); var f = this, b = $("button[type=submit]", f); b.disabled = true; $("#g-err").textContent = "";
-      unseal(box, $("#g-pass").value).then(function (v) {
-        return checkToken(v.token).then(function (why) { if (why) { $("#g-err").textContent = why; b.disabled = false; return; } saveSession(v); route(true); });
-      }, function () { $("#g-err").textContent = "Wrong password. Please try again."; b.disabled = false; });
-    };
-    $("#g-setup").onsubmit = function (e) {
-      e.preventDefault(); var t = $("#s-token").value.trim(), p = $("#s-pass").value, b = $("button[type=submit]", this);
-      if (p.length < 10) { $("#s-err").textContent = "The password needs at least 10 characters."; return; }
-      if (p !== $("#s-pass2").value) { $("#s-err").textContent = "The two passwords don’t match."; return; }
-      b.disabled = true; $("#s-err").textContent = "";
-      checkToken(t).then(function (why) {
-        if (why) throw why;
-        var v = { token: t }; S.vault = v;
-        return saveAuth(v, p, "Set up admin password").then(function () { saveSession(v); route(true); });
-      }).catch(function (why) { $("#s-err").textContent = typeof why === "string" ? why : "This token doesn’t work, or it can’t access the repository."; b.disabled = false; });
+      e.preventDefault();
+      var user = $("#g-user").value.trim().toLowerCase(), pass = $("#g-pass").value, b = $("button[type=submit]", this), err = $("#g-err");
+      b.disabled = true; err.textContent = "";
+      var wrong = function () { err.textContent = "Wrong username or password. Please try again."; b.disabled = false; };
+      if (mode === "old") {
+        // one-time move from the single shared password to team logins
+        if (!USER_RE.test(user)) { err.textContent = "The username needs 3 to 30 English letters or numbers, with no spaces."; b.disabled = false; return; }
+        unseal(box, pass).then(function (v) {
+          return checkToken(v.token).then(function (why) {
+            if (why) { err.textContent = why; b.disabled = false; return; }
+            return newAuth(v.token, v.umami, user, user, pass).then(function (x) {
+              S.vault = { token: v.token, umami: v.umami || "", k: bytesB64(x.raw), me: x.me };
+              return getFile(AUTH_FILE).then(function (f) { return writeAuth(x.j, "Move the dashboard to team logins", f && f.sha); })
+                .then(function () { saveSession(S.vault); route(true); toast(tr("Done ✓ You are the manager. From now on log in with the username ", "تم ✓ أنت المدير. من الآن ادخل باسم المستخدم ") + user, false, 7000); });
+            });
+          });
+        }, wrong).catch(function () { S.vault = null; err.textContent = "Something went wrong. Please try again."; b.disabled = false; });
+        return;
+      }
+      userId(user).then(function (id) {
+        var entry = box.logins[id]; if (!entry) throw 0;
+        return unwrapKey(entry, pass).then(function (raw) {
+          return openData(raw, box.box).then(function (data) {
+            var m = (data.users || []).filter(function (x) { return x.id === id; })[0]; if (!m) throw 0;
+            return { raw: raw, data: data, m: m };
+          });
+        });
+      }).then(function (x) {
+        var v = { token: x.data.token, umami: x.data.umami || "", k: bytesB64(x.raw), me: x.m };
+        return checkToken(v.token).then(function (why) {
+          if (why && x.m.role !== "manager") { err.textContent = "The website connection stopped working. Ask the manager to update the GitHub key."; b.disabled = false; return; }
+          saveSession(v); route(true);
+          if (why) setTimeout(function () { updateToken(why); }, 300);
+        });
+      }, wrong);
     };
   }
 
@@ -955,19 +1324,28 @@
     $("#main").innerHTML = '<div class="card empty">Can’t load your data right now. Check your internet and try again.<br><br><button class="btn" id="retry">Try again</button></div>';
     var rb = $("#retry"); if (rb) rb.onclick = function () { location.reload(); };
   }
+  function viewNoAccess() {
+    shell("none", '<div class="card empty">' + ic("lock") + "<h2>No pages yet</h2><p>The manager hasn’t given you access to any page yet. Please ask the manager.</p></div>");
+  }
   var lastHash = location.hash, skip = false;
   function route(force) {
     if (!S.vault) {
       var msg = ""; try { msg = sessionStorage.getItem("gate-msg") || ""; sessionStorage.removeItem("gate-msg"); } catch (e) {}
-      return fetchAuthBox().then(function (box) { viewLogin(box && box.data ? box : null, msg); });
+      return fetchAuthBox().then(function (box) { viewLogin(box && (box.data || box.logins) ? box : null, msg); });
     }
     var h = location.hash.replace(/^#\/?/, ""), m;
     if (!force && h === lastHash.replace(/^#\/?/, "") && app.firstChild && app.firstChild.className === "top") return;
     lastHash = location.hash;
+    var tabs = allowedTabs();
+    if (!tabs.length) return viewNoAccess();
+    if ((h === "new" || /^edit\//.test(h)) && !can("write")) h = "";
+    if ((h === "posts" && !can("posts")) || (h === "settings" && !can("settings")) || (h === "users" && !isBoss())) h = "";
+    if (h === "" && !can("dash")) { location.replace("#/" + tabs[0][0]); return; }
     if (h === "new") viewEditor();
     else if ((m = h.match(/^edit\/(ar|en)\/(.+)$/))) viewEditor(m[1], decodeURIComponent(m[2]));
     else if (h === "posts") viewPosts();
     else if (h === "settings") viewSettings();
+    else if (h === "users") viewUsers();
     else viewDash();
   }
   window.addEventListener("hashchange", function () {
@@ -985,5 +1363,5 @@
 
   window.__darMd = { toHtml: mdToHtml, toMd: htmlToMd };   // for tests
   S.vault = loadSession();
-  route(true);
+  if (S.vault) refreshMe().then(function () { route(true); }); else route(true);
 })();
