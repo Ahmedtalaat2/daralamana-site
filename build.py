@@ -123,6 +123,11 @@ SOCIAL = {
  "snapchat": '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c3 0 5 2.2 5 5.2v2.3c.5.2 1.2-.2 1.6 0 .6.3.4 1-.2 1.3-.6.3-1.6.5-1.5 1.2.4 1.6 1.8 3.2 3.4 3.7.5.2.4.8-.1 1-.8.3-1.7.3-2 .7-.2.4-.1 1-.6 1.1-.6.1-1.4-.3-2.3 0-1 .3-1.8 1.5-3.3 1.5s-2.3-1.2-3.3-1.5c-.9-.3-1.7.1-2.3 0-.5-.1-.4-.7-.6-1.1-.3-.4-1.2-.4-2-.7-.5-.2-.6-.8-.1-1 1.6-.5 3-2.1 3.4-3.7.1-.7-.9-.9-1.5-1.2-.6-.3-.8-1-.2-1.3.4-.2 1.1.2 1.6 0V7.2C7 4.2 9 2 12 2z"/></svg>',
 }
 
+# language flags (inline SVG, so they show on Windows too)
+_QA = '<svg class="flag" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="3" fill="#8A1538"/><path fill="#fff" d="M3 0h6.2l2.6 1.11-2.6 1.11 2.6 1.11-2.6 1.11 2.6 1.11-2.6 1.11 2.6 1.11-2.6 1.11 2.6 1.11-2.6 1.11 2.6 1.11-2.6 1.11 2.6 1.11-2.6 1.11 2.6 1.11-2.6 1.11 2.6 1.11-2.6 1.11L9.2 20H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3z"/></svg>'
+_GB = '<svg class="flag" viewBox="0 0 60 30" aria-hidden="true"><g><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="m0 0 60 30m0-30L0 30"/><path stroke="#C8102E" stroke-width="3" d="m0 0 60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#C8102E" stroke-width="6" d="M30 0v30M0 15h60"/></g></svg>'
+FLAG = {"ar": _QA, "en": _GB}
+
 def ic(name, cls="ic"):
     return f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>'
 
@@ -229,7 +234,13 @@ def header(L, key):
     <button type="button" class="tbtn" data-font="-1" aria-label="{t["font_smaller"]}" title="{t["font_smaller"]}">{ic("font-minus")}</button>
     <button type="button" class="tbtn" data-font="1" aria-label="{t["font_bigger"]}" title="{t["font_bigger"]}">{ic("font-plus")}</button>
    </div>
-   <a class="tbtn lang" href="{rel(me, page_path(other, key if has_lang(other, key) else "blog"))}" hreflang="{other}" lang="{other}" aria-label="{t["other_label"]}">{ic("globe")}<span class="lbl">{t["other_label"]}</span></a>
+   <div class="ldd">
+    <button type="button" class="ldd-btn" aria-haspopup="true" aria-expanded="false" aria-label="{t["lang_name"]} / {t["other_label"]}">{FLAG[L]}<span class="ldd-cur">{t["lang_name"]}</span><svg class="ldd-car" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <ul class="ldd-menu" role="menu">
+     <li role="none"><a role="menuitem" aria-current="true" lang="{L}" href="{rel(me, page_path(L, key))}">{FLAG[L]}<span>{t["lang_name"]}</span></a></li>
+     <li role="none"><a role="menuitem" class="ldd-other" lang="{other}" hreflang="{other}" href="{rel(me, page_path(other, key if has_lang(other, key) else "blog"))}">{FLAG[other]}<span>{T[other]["lang_name"]}</span></a></li>
+    </ul>
+   </div>
    <button type="button" class="tbtn burger" aria-controls="nav" aria-expanded="false" aria-label="{t["menu"]}">{ic("menu", "ic i-open")}{ic("x", "ic i-close")}</button>
   </div>
  </div>
