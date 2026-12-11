@@ -1403,3 +1403,9 @@ html[dir] body .hv-photo{filter:blur(7px) brightness(.82) saturate(1.05);will-ch
   100%{scale:1.12;translate:1.5% .5%}
 }
 @media (prefers-reduced-motion:reduce){html[dir] body .hv-photo{animation:none}}
+
+/* v18 (2026-12-11): purple glass layer over the whole hero, same tone as the booking card */
+html[dir] body .hv-photo{filter:blur(6px) brightness(1) saturate(1.15)}
+html body .hv-box::after{background:linear-gradient(150deg,rgba(118,96,194,.50),rgba(84,64,162,.46) 50%,rgba(58,42,104,.58));
+  -webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+html body #quick.qk{background:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.08));border-color:rgba(255,255,255,.38);box-shadow:0 24px 60px rgba(30,20,60,.35)}
