@@ -1562,3 +1562,6 @@ html:not(.scrolled) .page-index .ldd-btn:hover,html:not(.scrolled) .page-index .
   html body #quick .qk-note{margin-top:6px!important}
   html body .hv-sub p{line-height:1.55!important}
 }
+
+/* v27: phone - stats bar removed (Ahmed) */
+@media (max-width:640px){html body .hv-stats{display:none!important}html body .hv-in{padding-bottom:16px!important}}
