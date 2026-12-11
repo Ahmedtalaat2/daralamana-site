@@ -1609,3 +1609,23 @@ html body .ph2 .wrap.ph-in{justify-content:flex-end!important;min-height:380px!i
 
 /* v30: phone map half height (Ahmed) */
 @media (max-width:640px){html body .mapbox{min-height:0!important}html body .mapbox iframe{height:190px!important}}
+
+/* v31: contact page form (same booking card, full version) */
+.cform{margin:28px auto 0;max-width:680px}
+html body #quick.qk-full{position:static!important;transform:none!important;width:auto!important;max-width:none;margin:0!important;
+  background:linear-gradient(150deg,#5440A2,#3A2A68)!important;-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff}
+html body #quick.qk-full .qf:has(input[name=area]){display:block!important}
+html body #quick.qk-full .qk-lead{color:rgba(255,255,255,.85);margin:0 0 4px;font-size:.95rem;grid-column:1/-1}
+html body #quick.qk-full textarea{width:100%;min-height:84px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font:inherit;resize:vertical}
+html body #quick.qk-full textarea::placeholder{color:rgba(255,255,255,.6)}
+html body #quick.qk-full input[type=date]{color-scheme:dark}
+html body #quick.qk-full .qf small{font-weight:400;opacity:.75}
+html body #quick .qk-send:focus-visible,html body #quick input:focus-visible,html body #quick select:focus-visible,html body #quick textarea:focus-visible{outline:3px solid #D9C9FF;outline-offset:2px}
+html body #quick.qk-full .qf:has(textarea){grid-column:1/-1}
+html body #quick.qk-full h2{font-size:clamp(1.25rem,2vw,1.5rem)!important;margin:0}
+/* related services in articles */
+.svc-chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.svc-chip{display:inline-flex;align-items:center;gap:.55em;padding:.8em 1.2em;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--p700);font-weight:600;text-decoration:none;transition:background .2s,border-color .2s}
+.svc-chip:hover{background:var(--p100);border-color:#C9B8F2}
+.svc-chip:focus-visible{outline:3px solid #8B6FD6;outline-offset:2px}
+.svc-chip .ic{width:20px;height:20px}

@@ -84,10 +84,10 @@
       if ((hp && hp.value) || Date.now() - openedAt < 3000 || sent >= 3) return;
       sent++;
       var lines = [q.dataset.intro, ""];
-      ["service", "area", "name", "phone"].forEach(function (k) { var x = v(k); if (x) lines.push("• " + labels[k] + ": " + x); });
+      ["service", "area", "start", "shift", "name", "phone"].forEach(function (k) { var x = v(k); if (x) lines.push("• " + labels[k] + ": " + x); });
       var url = "https://wa.me/" + q.dataset.wa + "?text=" + encodeURIComponent(lines.join("\n"));
-      var data = { source: "website", form: "hero", lang_site: d.documentElement.lang, page: location.pathname, sent_at: new Date().toISOString() };
-      ["service", "who", "area", "lang", "when", "name", "phone", "notes"].forEach(function (k) { data[k] = String(v(k)).slice(0, 600); });
+      var data = { source: "website", form: q.dataset.form || "hero", lang_site: d.documentElement.lang, page: location.pathname, sent_at: new Date().toISOString() };
+      ["service", "who", "area", "lang", "when", "start", "shift", "name", "phone", "notes"].forEach(function (k) { data[k] = String(v(k)).slice(0, 600); });
       var label = btn.innerHTML; btn.disabled = true; btn.textContent = btn.dataset.sending || "...";
       function finish(ok) {
         btn.disabled = false; btn.innerHTML = label;

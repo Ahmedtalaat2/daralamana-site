@@ -373,7 +373,7 @@ def p_home(L):
     body = f'''
 <section class="hv">
  <div class="hv-box">
-  <img class="hv-photo" src="{rel(me, "assets/img/hero.webp")}" alt="" width="720" height="900" fetchpriority="high">
+  <img class="hv-photo" src="{rel(me, "assets/img/hero.webp")}" alt="{e(t["alt_hero"])}" width="720" height="900" fetchpriority="high">
   <div class="hv-badge"><span class="hv-av"><i>{ic("baby")}</i><i>{ic("pregnant")}</i><i>{ic("heart-hand")}</i></span><span><b>{t["hero_badge_t"]}</b><small>{t["hero_badge_s"]}</small></span><span class="hv-tick">{ic("check")}</span></div>
   <div class="hv-in">
    <h1>{t["hero_title"]}</h1>
@@ -386,7 +386,7 @@ def p_home(L):
 <section class="sec why"><div class="wrap">
  <div class="why-top">
   <div class="why-txt reveal"><p class="kicker">{t["pillars_kicker"]}</p><h2>{t["pillars_title"]}</h2><p>{t["why_text"]}</p></div>
-  <div class="why-img reveal"><img src="{rel(me, "assets/img/vitals.webp")}" alt="" width="700" height="601" loading="lazy"></div>
+  <div class="why-img reveal"><img src="{rel(me, "assets/img/vitals.webp")}" alt="{e(t["alt_vitals"])}" width="700" height="601" loading="lazy"></div>
  </div>
  <div class="pillars">{pillars}</div>
 </div></section>
@@ -395,7 +395,7 @@ def p_home(L):
  <div class="dgrid">{dept}</div>
 </div></section>
 <section class="sec"><div class="wrap qbox reveal">
- <div class="qimg"><img src="{rel(me, "assets/img/family.webp")}" alt="" width="520" height="650" loading="lazy"></div>
+ <div class="qimg"><img src="{rel(me, "assets/img/family.webp")}" alt="{e(t["alt_family"])}" width="520" height="650" loading="lazy"></div>
  <div class="qtxt"><p class="kicker">{t["q_kicker"]}</p><h2>{t["q_title"]}</h2><ul class="qlist">{qs}</ul><p class="qans">{t["q_answer"]}</p>
  <a class="btn btn-purple btn-lg" href="{rel(me, page_path(L, "about"))}">{dict(t["nav"])["about"]}</a></div>
 </div></section>
@@ -480,25 +480,32 @@ def p_about(L):
  <div class="pillars pillars-col">{pillars}</div>
 </div></section>
 <section class="sec sec-soft"><div class="wrap qbox reveal" id="nurses">
- <div class="qimg"><img src="{rel(me, "assets/img/hero.webp")}" alt="" width="720" height="900" loading="lazy"></div>
+ <div class="qimg"><img src="{rel(me, "assets/img/hero.webp")}" alt="{e(t["alt_hero"])}" width="720" height="900" loading="lazy"></div>
  <div class="qtxt"><h2>{t["nurses_title"]}</h2><p class="lead-dark">{t["nurses_text"]}</p><ul class="ticks">{np}</ul></div>
 </div></section>
 <section class="sec"><div class="wrap"><header class="shead reveal"><h2>{t["steps_title"]}</h2></header><ol class="steps">{steps}</ol></div></section>
 {band(L, me)}'''
-    return page(L, "about", f'{t["about_title"]} | {t["brand"]}', t["about_story"], body)
+    return page(L, "about", f'{t["about_title"]} | {t["brand"]}', t["about_desc"], body)
 
-def quick_card(L, me):
-    """Short booking form in the home hero: name, mobile, service, area. Sends to the same n8n lead webhook as the full form."""
+def quick_card(L, me, full=False):
+    """Booking form: home hero (short) or contact page (full=True adds optional start date, shift and notes). Same n8n lead webhook."""
     t = T[L]
+    extra = ""
+    if full:
+        sh = "".join(f'<option>{e(o)}</option>' for o in t["qk_shift_opts"])
+        extra = f'''
+    <label class="qf"><span>{t["qk_start"]} <small>({t["qk_opt"]})</small></span><input type="date" name="start"></label>
+    <label class="qf"><span>{t["qk_shift"]} <small>({t["qk_opt"]})</small></span><select name="shift"><option value="">{t["qk_pick"]}</option>{sh}</select></label>
+    <label class="qf qf-wide"><span>{t["qk_notes"]} <small>({t["qk_opt"]})</small></span><textarea name="notes" rows="3" maxlength="500" placeholder="{e(t["qk_notes_ph"])}"></textarea></label>'''
     opts = "".join(f'<option value="{s["slug"]}">{e(s[L]["name"])}</option>' for s in SERVICES) + f'<option value="other">{e(t["f_other"])}</option>'
-    return f'''<form class="qk" id="quick" novalidate data-wa="{C["whatsapp"]}" data-intro="{e(t["f_wa_msg"])}" data-labels='{e(json.dumps(t["f_labels"], ensure_ascii=False))}' data-required="{e(t["f_required"])}" data-phone-bad="{e(t["f_phone_bad"])}">
+    return f'''<form class="qk{" qk-full" if full else ""}" id="quick" data-form="{"contact" if full else "hero"}" novalidate data-wa="{C["whatsapp"]}" data-intro="{e(t["f_wa_msg"])}" data-labels='{e(json.dumps(t["f_labels"], ensure_ascii=False))}' data-required="{e(t["f_required"])}" data-phone-bad="{e(t["f_phone_bad"])}">
    <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
    <div class="qk-form">
-    <h2>{t["qk_title"]}</h2>
+    <h2>{t["cf_title"] if full else t["qk_title"]}</h2>{f'<p class="qk-lead">{t["cf_text"]}</p>' if full else ""}
     <label class="qf"><span>{t["qk_name"]} <i>*</i></span><input type="text" name="name" required maxlength="80" autocomplete="name"></label>
     <label class="qf"><span>{t["qk_phone"]} <i>*</i></span><input type="tel" name="phone" required maxlength="20" inputmode="tel" dir="ltr" placeholder="5XXX XXXX" autocomplete="tel"></label>
     <label class="qf qf-wide"><span>{t["qk_service"]} <i>*</i></span><select name="service" required><option value="">{t["qk_choose"]}</option>{opts}</select></label>
-    <label class="qf qf-wide"><span>{t["qk_area"]}</span><input type="text" name="area" maxlength="80" placeholder="{e(t["f_area_ph"])}" autocomplete="address-level2"></label>
+    <label class="qf qf-wide"><span>{t["qk_area"]}</span><input type="text" name="area" maxlength="80" placeholder="{e(t["f_area_ph"])}" autocomplete="address-level2"></label>{extra}
     <p class="err" hidden role="alert"></p>
     <button type="submit" class="btn btn-lg qk-send" data-sending="{e(t["f_sending"])}">{t["cta_request"]}{ic("chev", "ic chev")}</button>
     <p class="qk-note">{ic("shield")}<span>{t["qk_note"]}</span></p>
@@ -542,7 +549,7 @@ def p_request(L):
 <section class="sec"><div class="wrap narrow">
 {wizard(L)}
 </div></section>'''
-    return page(L, "request", f'{t["request_title"]} | {t["brand"]}', t["request_text"] + " " + t["home_desc"], body)
+    return page(L, "request", f'{t["request_title"]} | {t["brand"]}', t["request_desc"], body)
 
 def p_faq(L):
     t = T[L]; me = page_path(L, "faq")
@@ -565,6 +572,7 @@ def p_contact(L):
     body = page_hero(L, me, t["contact_title"], t["contact_text"], key="contact") + f'''
 <section class="sec"><div class="wrap contact">
  {contact_block(L, me)}
+ <div class="cform">{quick_card(L, me, full=True)}</div>
  <div class="csocial reveal"><b>{t["c_social"]}</b><span dir="ltr">{C["handle"]}</span><div class="social social-dark">{soc}</div>
   <a class="btn btn-ghost" href="{rel(me, page_path(L, "blog"))}">{ic("book")}{t["blog_cta"]}</a></div>
 </div></section>'''
@@ -596,8 +604,8 @@ def p_404(L):
 
 # ---------- blog pages ----------
 BT = {
-    "ar": {"title": "المدونة", "text": "معلومات ونصائح تعينكم على رعاية أهلكم في المنزل، من فريق دار الأمانة.", "latest": "من المدونة", "latest_title": "قراءات تهمّكم", "all": "كل المقالات", "read": "اقرأ المقال", "empty": "مقالاتنا قادمة قريبًا.", "related": "مقالات أخرى", "note": "المعلومات الواردة هنا عامة للتوعية، ولا تغني عن استشارة الطبيب المعالج."},
-    "en": {"title": "Blog", "text": "Practical guidance to help you care for your loved ones at home, from the Dar Alamana team.", "latest": "From the blog", "latest_title": "Worthwhile reads", "all": "All articles", "read": "Read article", "empty": "Articles are coming soon.", "related": "More articles", "note": "This information is general and does not replace advice from the treating doctor."},
+    "ar": {"title": "المدونة", "text": "معلومات ونصائح تعينكم على رعاية أهلكم في المنزل، من فريق دار الأمانة.", "latest": "من المدونة", "latest_title": "قراءات تهمّكم", "all": "كل المقالات", "read": "اقرأ المقال", "empty": "مقالاتنا قادمة قريبًا.", "related": "مقالات أخرى", "svc": "خدمات قد تهمّكم", "note": "المعلومات الواردة هنا عامة للتوعية، ولا تغني عن استشارة الطبيب المعالج."},
+    "en": {"title": "Blog", "text": "Practical guidance to help you care for your loved ones at home, from the Dar Alamana team.", "latest": "From the blog", "latest_title": "Worthwhile reads", "all": "All articles", "read": "Read article", "empty": "Articles are coming soon.", "related": "More articles", "svc": "Services you may need", "note": "This information is general and does not replace advice from the treating doctor."},
 }
 
 def post_img(d):
@@ -651,6 +659,15 @@ def p_post(L, d):
   {cta_buttons(L, me)}
  </article>
 </div></section>'''
+    # services this article talks about (by keywords), else the most common ones
+    txt = (d.get("title", "") + " " + d.get("body", "")).lower()
+    kw = {"newborn-care": ["مولود", "حديثي", "newborn", "baby"], "toddler-care": ["طفل", "أطفال", "toddler", "child"],
+          "elderly-care": ["كبار السن", "كبير السن", "والد", "elder", "parent"], "post-surgery-care": ["عملية", "العمليات", "المستشفى", "surgery", "hospital", "discharge"],
+          "pregnancy-care": ["حامل", "الحمل", "pregnan"], "home-hospital-care": ["المستشفى", "hospital"], "nursing-24-7": ["مناوب", "shift"]}
+    score = sorted(SERVICES, key=lambda x: -sum(txt.count(k.lower()) for k in kw.get(x["slug"], [])))
+    rel_svc = [x for x in score if sum(txt.count(k.lower()) for k in kw.get(x["slug"], []))][:3] or [x for x in SERVICES if x["slug"] in ("elderly-care", "post-surgery-care", "nursing-24-7")]
+    chips = "".join(f'<a class="svc-chip" href="{rel(me, page_path(L, "services/" + x["slug"]))}">{ic(x["icon"])}<span>{x[L]["name"]}</span></a>' for x in rel_svc)
+    body += f'<section class="sec"><div class="wrap narrow"><header class="shead"><h2>{b["svc"]}</h2></header><div class="svc-chips">{chips}</div></div></section>'
     if others:
         body += f'<section class="sec sec-soft"><div class="wrap"><header class="shead"><h2>{b["related"]}</h2></header>{post_cards(L, me, others)}</div></section>'
     schema = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": d["title"], "description": d.get("description", ""),
@@ -716,7 +733,9 @@ def main():
         for k, h in pages.items(): write(page_path(L, k), h)
         keys += [k for k in pages if k not in keys]
     write_redirects()
-    write("404.html", p_404("ar").replace('<meta charset="utf-8">', f'<meta charset="utf-8">\n<base href="{C["base_url"]}/">', 1))
+    # 404 is served at any depth: pick the site root at runtime (GitHub Pages project path or the real domain root)
+    base_js = '<script>(function(){var m=location.pathname.match(/^\\/[^\\/]+\\//);document.write(\'<base href="\'+(/github\\.io$/.test(location.hostname)&&m?m[0]:"/")+\'">\');})();</script>'
+    write("404.html", p_404("ar").replace('href="en/404.html"', 'href="en/"').replace('href="404.html"', 'href="./"').replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + base_js, 1))
     # sitemap + robots
     today = datetime.date.today().isoformat()
     urls = ""
