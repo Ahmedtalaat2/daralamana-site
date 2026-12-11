@@ -1499,3 +1499,23 @@ html:not(.scrolled) .page-index .ldd-btn:hover,html:not(.scrolled) .page-index .
   html body #quick.qk{margin-top:180px!important}
 }
 @media (min-width:821px){html body .hv-sub p{max-width:none!important}}
+
+/* v24 (2026-12-11): phone hero - photo on top with no top gradient, text right above the card, gradient from the bottom only */
+@media (max-width:640px){
+  html[dir] body .hv-box .hv-photo{top:0!important;-webkit-mask-image:none!important;mask-image:none!important;object-position:50% 30%}
+  html[dir] body .hv-box::after{background:linear-gradient(0deg,#2E2158 0,#2E2158 calc(100% - 125vw),rgba(46,33,88,.85) calc(100% - 100vw),rgba(46,33,88,0) calc(100% - 70vw),rgba(46,33,88,0) 100%)!important;
+    top:0;bottom:auto;height:125vw;transform:scaleY(-1)}
+  html body .hv-in{padding-top:calc(94vw)!important}
+  html body #quick.qk{margin-top:24px!important}
+  /* header over the light photo: normal dark logo + purple icons */
+  html:not(.scrolled) .page-index .logo picture{display:block!important}
+  html:not(.scrolled) .page-index .logo .logo-light,html:not(.scrolled) .page-index .logo .logo-light-icon{display:none!important}
+  html:not(.scrolled) .page-index .tools .tbtn,html:not(.scrolled) .page-index .fontsize,html:not(.scrolled) .page-index .burger,html:not(.scrolled) .page-index .ldd-btn{color:var(--p700)!important;border-color:rgba(84,64,162,.25)!important;background:rgba(255,255,255,.55)!important}
+  html:not(.scrolled) .page-index .fontsize .tbtn{background:transparent!important}
+  html:not(.scrolled) .page-index .ldd-btn{background:transparent!important}
+}
+@media (max-width:640px){
+  html[dir] body .hv-box::after{transform:none!important;inset:0 0 auto 0!important;height:125vw!important;
+    background:linear-gradient(180deg,rgba(46,33,88,0) 0,rgba(46,33,88,0) 52%,rgba(46,33,88,.7) 70%,rgba(46,33,88,.92) 85%,#2E2158 100%)!important}
+  html body .hv-in{padding-top:88vw!important}
+}
