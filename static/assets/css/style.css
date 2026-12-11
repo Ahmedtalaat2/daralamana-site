@@ -1319,3 +1319,64 @@ html[dir=ltr] .qf select{background-position:right 14px center}
   .qk-wa{padding:0}
   .hv-in{padding-top:calc(var(--hh) + 24px);padding-bottom:24px}
 }
+
+/* v15 (2026-12-11): booking card = purple glass, on the opposite side of the hero text (desktop) */
+.qk{background:linear-gradient(150deg,rgba(118,96,194,.42),rgba(58,42,104,.38));border:1px solid rgba(255,255,255,.28);color:#fff;
+  -webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);
+  box-shadow:0 30px 70px -30px rgba(20,10,50,.7),inset 0 1px 0 rgba(255,255,255,.35)}
+.qk h2{color:#fff}
+.qk-lead{color:rgba(255,255,255,.82)}
+.qf>span{color:#fff}
+.qf>span i{color:#FFC9C9}
+.qf input,.qf select{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#fff}
+.qf input::placeholder{color:rgba(255,255,255,.62)}
+.qf select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+.qf select option{color:#1F1838;background:#fff}
+.qf input:focus,.qf select:focus{background:rgba(255,255,255,.22);border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+.qf .bad{border-color:#FFB4B4;background:rgba(214,69,69,.22)}
+.qk .err{color:#FFD2D2;font-weight:600}
+.qk .qk-send{background:#fff;color:#3A2A68;border-color:#fff;box-shadow:0 14px 30px -14px rgba(20,10,50,.6)}
+.qk .qk-send:hover{background:#F1ECFF}
+.qk-note{color:rgba(255,255,255,.78)}
+.qk-note .ic{color:#D9C9FF}
+.qk-wa{color:#fff}
+.qk-wa .ic{color:#4ADE80}
+.qk-done h2,.qk-fail h2{color:#fff}
+.qk-done p,.qk-fail p{color:rgba(255,255,255,.85)}
+.qk-done .done-ic{background:rgba(255,255,255,.2);color:#fff}
+@media (min-width:821px){
+  .hv-in{position:static}
+  .hv-in .qk{position:absolute;z-index:3;top:calc(50% + var(--hh) / 2 - 40px);transform:translateY(-50%);width:min(430px,40%);max-width:none;
+    inset-inline-end:max(32px,calc((100% - var(--wrap)) / 2 + 20px))}
+  .hv-in{padding-top:calc(var(--hh) + 40px);padding-bottom:40px}
+  .hv-sub{margin-bottom:0}
+}
+@media (min-width:821px) and (max-width:1100px){
+  .hv-in{width:46%}
+  .hv-in .qk{width:44%;padding:18px}
+  .qk .qf-wide{grid-column:1/-1}
+}
+/* fixes: select arrow, glass button */
+.qk .qf select{background-repeat:no-repeat;background-size:18px;background-position:left 14px center}
+html[dir=ltr] .qk .qf select{background-position:right 14px center}
+html body #quick .qk-send{background:#fff;color:#3A2A68;border:0}
+html body #quick .qk-send:hover{background:#F1ECFF}
+/* wide screens: people in the middle, text on one side, glass card on the other */
+@media (min-width:1101px){
+  html[dir] .hv-photo{width:min(760px,54%);inset-inline-end:auto;left:50%;right:auto;transform:translateX(-50%);object-position:50% 45%;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 16%,#000 84%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 16%,#000 84%,transparent 100%)}
+  .hv-in{width:min(410px,29%)}
+  .hv-in .qk{width:min(410px,29%)}
+}
+@media (min-width:1101px){
+  html[dir=rtl] .hv-photo{left:46%;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18%,#000 66%,transparent 90%);mask-image:linear-gradient(to right,transparent 0,#000 18%,#000 66%,transparent 90%)}
+  html[dir=ltr] .hv-photo{left:54%;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 18%,#000 66%,transparent 90%);mask-image:linear-gradient(to left,transparent 0,#000 18%,#000 66%,transparent 90%)}
+  .hv-in h1,.hv-sub p{text-shadow:0 2px 18px rgba(40,25,90,.45)}
+}
+@media (min-width:1101px){
+  html[dir] .hv-photo{left:50%}
+  html[dir=rtl] .hv-photo{transform:translateX(-50%)}
+  html[dir=ltr] .hv-photo{transform:translateX(-50%) scaleX(-1);-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18%,#000 66%,transparent 90%);mask-image:linear-gradient(to right,transparent 0,#000 18%,#000 66%,transparent 90%)}
+  html body .hv h1,html[lang=en] body .hv h1{font-size:2.5rem;line-height:1.3}
+}
+@media (min-width:1101px){.hv-sub p{max-width:400px}.qk .qf select,.qk .qf input{font-size:.94rem;padding-inline-start:12px}}
