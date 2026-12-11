@@ -1519,3 +1519,28 @@ html:not(.scrolled) .page-index .ldd-btn:hover,html:not(.scrolled) .page-index .
     background:linear-gradient(180deg,rgba(46,33,88,0) 0,rgba(46,33,88,0) 52%,rgba(46,33,88,.7) 70%,rgba(46,33,88,.92) 85%,#2E2158 100%)!important}
   html body .hv-in{padding-top:88vw!important}
 }
+
+/* v25 (2026-12-11): phone hero - text + card fit in one screen (100svh) */
+@media (max-width:640px){
+  html body .hv-in{min-height:100svh;box-sizing:border-box;display:flex!important;flex-direction:column;justify-content:flex-end;padding-top:84px!important;padding-bottom:14px!important}
+  html[dir] body .hv-box .hv-photo{top:-36px!important}
+  html[dir] body .hv-box::after{height:100svh!important;background:linear-gradient(180deg,rgba(46,33,88,0) 0,rgba(46,33,88,0) 24%,rgba(46,33,88,.72) 34%,rgba(46,33,88,.93) 44%,#2E2158 56%)!important}
+  html body .hv-in h1{font-size:1.45rem!important;margin:0 0 8px!important}
+  html body .hv-sub p{font-size:.85rem!important;line-height:1.6!important;margin:0}
+  html body #quick.qk{margin-top:14px!important;padding:16px 16px 14px!important;border-radius:20px}
+  html body #quick h2{font-size:1rem!important;margin:0 0 2px!important}
+  html body #quick .qk-form{gap:10px 10px!important}
+  html body #quick .qf span{font-size:.78rem!important;margin-bottom:4px!important}
+  html body #quick input,html body #quick select{min-height:42px!important;height:42px!important;font-size:.9rem!important;border-radius:12px}
+  html body #quick .qk-send{min-height:46px!important;margin-top:2px!important}
+  html body #quick .qk-note{font-size:.7rem!important;margin-top:8px!important;line-height:1.4}
+  html body .hv-stats{margin-top:20px}
+}
+@media (max-width:640px){
+  html[dir] body .hv-box .hv-photo{top:-64px!important}
+  html[dir] body .hv-box::after{background:linear-gradient(180deg,rgba(46,33,88,0) 0,rgba(46,33,88,0) 22%,rgba(46,33,88,.72) 31%,rgba(46,33,88,.93) 41%,#2E2158 54%)!important}
+  html body .hv-sub p{font-size:.82rem!important}
+  /* floating call/WhatsApp appear once the visitor scrolls, so they never cover the card */
+  html:not(.scrolled) body.page-index .dock a{opacity:0;pointer-events:none;transform:translateY(20px)}
+  body.page-index .dock a{transition:opacity .25s,transform .25s}
+}
