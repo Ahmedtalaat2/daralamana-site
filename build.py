@@ -403,10 +403,6 @@ def p_home(L):
  <header class="shead reveal"><p class="kicker">{t["steps_kicker"]}</p><h2>{t["steps_title"]}</h2></header>
  <ol class="steps">{steps}</ol>
 </div></section>
-<section class="sec sec-soft" id="request"><div class="wrap narrow">
- <header class="shead reveal"><p class="kicker">{t["request_kicker"]}</p><h2>{t["request_title"]}</h2><p>{t["request_text"]}</p></header>
- {wizard(L)}
-</div></section>
 {latest_posts(L, me)}
 <section class="sec"><div class="wrap narrow">
  <header class="shead reveal"><h2>{t["faq_title"]}</h2></header>
