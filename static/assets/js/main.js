@@ -27,6 +27,16 @@
     d.addEventListener("click", function (ev) { if (!dd.contains(ev.target)) set(false); });
     d.addEventListener("keydown", function (ev) { if (ev.key === "Escape") set(false); });
   });
+  // phone footer: link lists open and close on tap
+  d.querySelectorAll(".site-footer .fcol").forEach(function (col) {
+    var h = col.querySelector("h2"), ul = col.querySelector("ul");
+    if (!h || !ul || col.querySelector('a[href^="tel:"]')) return;
+    col.classList.add("fold");
+    h.setAttribute("role", "button"); h.setAttribute("tabindex", "0"); h.setAttribute("aria-expanded", "false");
+    function tog() { var o = !col.classList.contains("open"); col.classList.toggle("open", o); h.setAttribute("aria-expanded", o); }
+    h.addEventListener("click", tog);
+    h.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tog(); } });
+  });
   var burger = d.querySelector(".burger"), nav = d.getElementById("nav");
   if (burger) burger.addEventListener("click", function () {
     var open = burger.getAttribute("aria-expanded") !== "true";

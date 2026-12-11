@@ -1575,3 +1575,34 @@ html body main .shead{margin-bottom:32px!important}
   html body main > .sec-soft + .sec-soft{padding-top:0!important}
   html body main .shead{margin-bottom:20px!important}
 }
+
+/* v29 (2026-12-11, review fixes) */
+/* desktop hero: photo at natural 4:5 in the centre so both faces sit between text and card; blurred copy fills the sides */
+@media (min-width:1101px){
+  html body .hv-box::before{content:"";position:absolute;inset:-40px;z-index:0;background:url(../img/hero.webp) center 40%/cover no-repeat;filter:blur(28px) saturate(1.1) brightness(.92)}
+  html[dir] body .hv-box .hv-photo{inset:0 auto 0 50%!important;left:50%!important;right:auto!important;width:auto!important;height:100%!important;aspect-ratio:4/5;
+    transform:translateX(-50%)!important;object-fit:cover;object-position:50% 40%;filter:none!important;animation:none!important;z-index:1;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%)!important;mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%)!important}
+  html body .hv-box::after{z-index:1;background:linear-gradient(to left,rgba(42,30,82,.9) 0,rgba(58,42,120,.78) 24%,rgba(84,64,162,.35) 34%,rgba(84,64,162,0) 42%,rgba(84,64,162,0) 60%,rgba(58,42,104,.35) 72%,rgba(42,30,82,.55) 100%),linear-gradient(0deg,rgba(42,30,82,.6),rgba(42,30,82,0) 26%)!important}
+  html[dir=ltr] body .hv-box::after{background:linear-gradient(to right,rgba(42,30,82,.9) 0,rgba(58,42,120,.78) 24%,rgba(84,64,162,.35) 34%,rgba(84,64,162,0) 42%,rgba(84,64,162,0) 60%,rgba(58,42,104,.35) 72%,rgba(42,30,82,.55) 100%),linear-gradient(0deg,rgba(42,30,82,.6),rgba(42,30,82,0) 26%)!important}
+  html body .hv-in h1,html body .hv-sub,html body .hv-stats{position:relative;z-index:2}
+  html body #quick.qk{z-index:3}
+  html body .hv-in h1{font-size:clamp(2.6rem,3.6vw,3.4rem)!important;line-height:1.25!important;margin-bottom:.45em!important}
+}
+/* inner page banners: sharp photo, gradient rising from the bottom, text at the bottom */
+html body .ph2 .ph-bg{inset:0!important;width:100%!important;height:100%!important;filter:none!important;object-position:50% 35%}
+html body .ph2 .ph-in::before{background:linear-gradient(0deg,rgba(42,30,82,.95) 0,rgba(58,42,104,.78) 38%,rgba(84,64,162,.25) 72%,rgba(84,64,162,0) 100%)!important}
+html body .ph2 .wrap.ph-in{justify-content:flex-end!important;min-height:380px!important;padding-block:40px 40px!important}
+@media (max-width:640px){html body .ph2 .wrap.ph-in{min-height:300px!important;padding-block:28px!important}}
+/* phone footer: collapsible lists */
+@media (max-width:640px){
+  .site-footer .fcol.fold h2{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:12px 0;margin:0;border-bottom:1px solid rgba(255,255,255,.14)}
+  .site-footer .fcol.fold h2::after{content:"+";font-size:1.3em;font-weight:400;line-height:1}
+  .site-footer .fcol.fold.open h2::after{content:"−"}
+  .site-footer .fcol.fold ul{display:none;padding-top:8px}
+  .site-footer .fcol.fold.open ul{display:block}
+  .site-footer .fgrid{gap:8px!important}
+}
+@media (min-width:1101px){html body .hv-in h1{white-space:normal!important;max-width:min(410px,29vw)!important;text-wrap:balance}
+  html body .hv-sub p{max-width:min(410px,29vw)!important}}
+@media (min-width:1101px){html body .hv-box{min-height:100svh}}
