@@ -15,7 +15,7 @@ window.SITE_CONFIG = {
   GOOGLE_ADS_LEAD_LABEL: "",     // تحويل "طلب من الفورم"
   GOOGLE_ADS_CONTACT_LABEL: "",  // تحويل "ضغطة واتساب أو اتصال"
   GTM_ID: "",                    // Google Tag Manager (اختياري)  مثال: "GTM-XXXXXXX"
-  META_PIXEL_ID: "",     // Meta Pixel (فيسبوك + انستجرام)  أرقام بس
+  META_PIXEL_ID: "1980223166302405",     // Meta Pixel (فيسبوك + انستجرام)  أرقام بس
   SNAP_PIXEL_ID: "",
   TIKTOK_PIXEL_ID: "",
   // أكواد التأكيد (القيمة بس من content="...") — بتتكتب جوه الصفحة وقت البناء

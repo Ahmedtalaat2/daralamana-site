@@ -74,6 +74,7 @@
       if (window.fbq) {
         if (name === "lead") fbq("track", "Lead", data);
         else if (contact) fbq("track", "Contact", data);
+        else if (name === "view_service") fbq("track", "ViewContent", data);
         else fbq("trackCustom", name, data);
       }
       if (window.snaptr) snaptr("track", name === "lead" ? "SIGN_UP" : contact ? "CUSTOM_EVENT_1" : "CUSTOM_EVENT_2", data);
