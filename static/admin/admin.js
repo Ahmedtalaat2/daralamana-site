@@ -428,6 +428,7 @@
       };
     });
     document.body.classList.toggle("editing", active === "edit");
+    document.body.classList.toggle("dash", active === "");
     document.body.classList.toggle("no-btab", tabs.length <= 1);
     window.scrollTo(0, 0);
   }
@@ -443,7 +444,7 @@
       var u = umamiOn();
       var stat = function (cls, icon, k, id, tag) { return '<div class="card stat ' + cls + '"><div class="k">' + ic(icon) + "<span>" + k + '</span><span class="pt">' + tag + '</span></div><div class="v" id="' + id + '">' + (u ? "…" : "—") + '</div><div class="s" id="' + id + '-s">' + (u ? "" : "Not connected yet") + "</div></div>"; };
       var waiting = function (id) { return '<div id="' + id + '">' + (u ? loadingHtml("") : '<p class="muted" style="margin:0">Connect the visitor counter to see this.</p>') + "</div>"; };
-      var tiles = posts.slice(0, 4).map(function (p) {
+      var tiles = posts.slice(0, 8).map(function (p) {
         return '<a class="tile" href="' + (canEdit(p) ? "#/edit/" + p.lang + "/" + encodeURIComponent(p.d.slug) + '"' : esc(postUrl(p)) + '" target="_blank" rel="noopener"') + '><img src="' + esc(siteUrl(p.d.image || "/assets/img/vitals.webp")) + '" alt="" loading="lazy">' +
           '<b translate="no" dir="' + (p.lang === "en" ? "ltr" : "rtl") + '">' + esc(p.d.title) + '</b><small>' + (p.d.draft ? '<span class="tag draft">Draft</span>' : '<span class="tag live">Live</span>') + esc(fmtDate(p.d.date)) + "</small></a>";
       }).join("");
@@ -461,7 +462,7 @@
         '<div class="card"><h2>' + ic("eye") + 'Top pages <small class="muted">· 30 days</small></h2>' + waiting("u-pages") + "</div>" +
         '<div class="card wide"><div class="card-h"><h2>' + ic("posts") + 'Latest articles</h2>' + (can("posts") ? '<a class="rb sm" href="#/posts" title="See all" aria-label="See all">' + ic("arrow") + "</a>" : "") + '</div>' +
         (tiles ? '<div class="tiles">' + tiles + "</div>" : '<p class="muted">No articles yet.</p>') + "</div></div>" +
-        '<div class="card sec"><div class="card-h"><h2>' + ic("chart") + 'Website traffic</h2><div class="pills" id="rng">' +
+        '<div class="dash-more"><div class="card sec"><div class="card-h"><h2>' + ic("chart") + 'Website traffic</h2><div class="pills" id="rng">' +
         [[7, "7D"], [14, "14D"], [30, "1M"], [90, "3M"]].map(function (r) { return '<button class="pill' + (r[0] === RANGE ? " on" : "") + '" data-r="' + r[0] + '">' + r[1] + "</button>"; }).join("") +
         "</div></div>" + (u ? '<div id="u-chart">' + loadingHtml("") + "</div>" : '<div class="note">Your daily visitors will show here as a chart once the visitor counter is connected.</div>') + "</div>" +
         '<div class="grid g3 sec">' +
@@ -469,7 +470,7 @@
         '<div class="card"><h2>' + ic("phone") + 'Devices <small class="muted">· 30 days</small></h2>' + waiting("u-dev") + "</div>" +
         '<div class="card wide"><h2>' + ic("rocket") + 'Website status</h2><div class="deploy" id="deploy"><span class="dot run"></span><span class="muted">Checking...</span></div>' +
         '<p class="muted" style="font-size:13.5px;margin:12px 0 14px">Articles you save show up on the website in about 1 minute.</p>' +
-        '<a class="btn sm" href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + "Open website</a></div></div>";
+        '<a class="btn sm" href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + "Open website</a></div></div></div>";
       $("#main").innerHTML = h;
       if ($("#go-umami")) $("#go-umami").onclick = setupUmami;
       $$("#rng .pill").forEach(function (b) {

@@ -557,3 +557,16 @@ html[dir="rtl"] .colm { margin-left: 0; margin-right: 272px; }
 .acct-out:hover { background: var(--red-bg); color: var(--red); }
 html[dir="rtl"] .acct-out svg.i { transform: scaleX(-1); }
 .menu-pop.up { position: absolute; bottom: calc(100% + 8px); left: 0; right: 0; top: auto; z-index: 90; }
+
+/* dashboard home on laptops/desktops: exactly one screen, the two card rows fill it, nothing to scroll (Ahmed, 2026-12-14) */
+@media (min-width: 861px) {
+  body.dash .colm { height: 100vh; min-height: 0; overflow: hidden; padding-bottom: 22px; }
+  body.dash #main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 20px; }
+  body.dash #main > .g4 { flex: none; margin: 0; }
+  body.dash #main > .g3.sec { flex: 1; min-height: 0; margin: 0; align-items: stretch; }
+  body.dash #main > .g3.sec > .card { min-height: 0; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+  body.dash #main > .g3.sec > .card.glow { justify-content: center; }
+  body.dash #main > .g3.sec > .card > #u-pages { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  body.dash #main > .g3.sec .tiles { flex: 1; min-height: 0; overflow-y: auto; align-content: start; scrollbar-width: thin; padding-inline-end: 2px; }
+  body.dash .dash-more { display: none; }
+}
