@@ -187,8 +187,8 @@ main { min-width: 0; padding-bottom: 40px; }
 .empty { text-align: center; padding: 44px 16px; color: var(--muted); }
 
 /* editor */
-.ed { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
-.ed-side { position: sticky; top: 18px; display: grid; gap: 14px; }
+.ed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.ed-side { position: static; display: grid; gap: 14px; }
 .seg { display: flex; background: var(--soft); border: 1px solid var(--stroke); border-radius: 999px; padding: 4px; }
 .seg button { flex: 1; border: 0; background: none; padding: 8px; border-radius: 999px; font-weight: 600; cursor: pointer; color: var(--muted); }
 .seg button.on { background: #fff; color: var(--p-d); box-shadow: 0 2px 8px -3px rgba(59,40,112,.3); }
@@ -514,3 +514,13 @@ html[dir="rtl"] .colm { margin-left: 0; margin-right: 272px; }
 .chk li.warn i { background: var(--amber); }
 .chk li.bad i { background: var(--red); }
 .chk li.bad span { color: var(--red); font-weight: 600; }
+
+/* article in Arabic + English: language tabs at the top of the editor */
+.ltabs { margin: 0 0 6px; }
+.ltabs button { position: relative; }
+.ltabs button i { display: none; position: absolute; top: 8px; inset-inline-end: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+.ltabs button.has i { display: block; }
+.ltabs-note { margin: 0 0 14px; font-size: 13px; }
+.ed-side .ed-actions { order: 9; }
+.ed-side .cover { max-width: 520px; max-height: 300px; }
+.ed-side .cover img { max-height: 300px; object-fit: cover; }

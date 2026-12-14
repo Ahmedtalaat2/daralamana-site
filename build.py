@@ -178,10 +178,17 @@ def head(L, key, title, desc, schema):
     og_type = PAGE_OG.get("type", "website")
     verif = "".join(f'<meta name="{n}" content="{e(v)}">' for k, n in (("google_site_verification", "google-site-verification"), ("bing_site_verification", "msvalidate.01"), ("facebook_domain_verification", "facebook-domain-verification")) if (v := verif_code(k)))
     sch = "".join(f'<script type="application/ld+json">{jsonld(s)}</script>' for s in schema)
+    # First visit: open the page in the device language (Arabic devices -> Arabic, others -> English).
+    # Runs once; after that the visitor's own choice (language menu, stored as "lang") wins. Search bots are never redirected.
+    alt_rel = rel(me, page_path(other, key)) if key != "404" and has_lang(other, key) else ""
+    autolang = ("<script>(function(){try{var n=navigator,s=localStorage;if(n.webdriver||/bot|crawl|spider|slurp|lighthouse|preview|facebookexternalhit|whatsapp|telegram/i.test(n.userAgent)||s.getItem('lang'))return;"
+                "var l=((n.languages&&n.languages[0])||n.language||'').toLowerCase().indexOf('ar')===0?'ar':'en';"
+                f"if(l!=='{L}')location.replace({json.dumps(alt_rel)}+location.search+location.hash)}}catch(e){{}}}})();</script>") if alt_rel else ""
     return f'''<!doctype html>
 <html lang="{L}" dir="{t["dir"]}">
 <head>
 <meta charset="utf-8">
+{autolang}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">

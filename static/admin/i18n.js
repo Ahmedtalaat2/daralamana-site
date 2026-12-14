@@ -3,6 +3,7 @@
    To change a word, change it here only. Missing keys simply stay in English. */
 window.DAR_AR = {
   /* SEO check */
+  "Date and status": "التاريخ والحالة",
   "SEO check": "فحص السيو",
   "Main keyword": "الكلمة المفتاحية",
   "The phrase families type in Google. Put it in the title, the description, the first paragraph and one heading.": "العبارة التي تكتبها الأسر في جوجل. ضعوها في العنوان والوصف وأول فقرة وعنوان فرعي واحد.",
