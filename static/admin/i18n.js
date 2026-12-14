@@ -4,6 +4,9 @@
 window.DAR_AR = {
   /* recovery */
   "Recovery code": "كود الاستعادة",
+  "Adjust your photo": "اضبط صورتك",
+  "Drag the photo to move it. Use the slider to zoom.": "اسحب الصورة لتحريكها، واستخدم الشريط للتكبير.",
+  "Use this photo": "استخدم هذه الصورة",
   "Account settings": "إعدادات الحساب",
   "Your photo and name as the team sees them.": "صورتك واسمك كما يراهما فريق العمل.",
   "My profile": "ملفي الشخصي",

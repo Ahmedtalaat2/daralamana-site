@@ -376,20 +376,66 @@
     return '<span class="ava' + (cls ? " " + cls : "") + '" translate="no">' + esc(String(u.name || u.u || "?").trim().charAt(0).toUpperCase()) + "</span>";
   }
   // read a picture, cut the middle square, make it 256x256 (WebP, or JPEG where WebP can't be made)
+  // choose a photo, then zoom and drag it inside a circle (like Instagram / Facebook); gives a 256x256 picture
   function photoFromFile(file) {
     return new Promise(function (ok, no) {
       if (!file || !/^image\//.test(file.type)) return no({ msg: tr("Please choose a photo (JPG, PNG or WebP).", "اختر صورة (JPG أو PNG أو WebP).") });
       var url = URL.createObjectURL(file), img = new Image();
-      img.onload = function () {
-        var n = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas"); c.width = c.height = 256;
-        var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
-        g.drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 256, 256);
-        URL.revokeObjectURL(url);
-        var d = c.toDataURL("image/webp", 0.82); if (!/^data:image\/webp/.test(d)) d = c.toDataURL("image/jpeg", 0.82);
-        ok(d);
-      };
+      img.onload = function () { cropPhoto(img, url).then(ok, no); };
       img.onerror = function () { URL.revokeObjectURL(url); no({ msg: tr("This photo can’t be opened. Try another one.", "تعذّر فتح هذه الصورة. جرّب صورة أخرى.") }); };
       img.src = url;
+    });
+  }
+  function cropPhoto(img, url) {
+    return new Promise(function (ok, no) {
+      var W = img.naturalWidth, H = img.naturalHeight, done = false;
+      modal('<h1>Adjust your photo</h1><p class="muted" style="margin-top:-4px">Drag the photo to move it. Use the slider to zoom.</p>' +
+        '<div class="crop" dir="ltr"><img class="crop-img" src="' + url + '" alt="" draggable="false"><div class="crop-ring"></div></div>' +
+        '<div class="crop-zoom" dir="ltr"><button type="button" class="rb sm" id="cz-out" aria-label="Zoom out">−</button><input type="range" id="cz" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><button type="button" class="rb sm" id="cz-in" aria-label="Zoom in">+</button></div>' +
+        '<div class="row"><button class="btn pri" id="cr-ok">Use this photo</button><button class="btn ghost" id="cr-no">Cancel</button></div>',
+        function (box, close) {
+          var area = $(".crop", box), pic = $(".crop-img", box), range = $("#cz", box);
+          var V = area.clientWidth || 280, base = V / Math.min(W, H), z = 1, x = 0, y = 0;
+          function sc() { return base * z; }
+          function clamp() { var s = sc(); x = Math.min(0, Math.max(V - W * s, x)); y = Math.min(0, Math.max(V - H * s, y)); }
+          function draw() { clamp(); var s = sc(); pic.style.width = W * s + "px"; pic.style.height = H * s + "px"; pic.style.transform = "translate(" + x + "px," + y + "px)"; }
+          function zoomTo(nz, cx, cy) {
+            nz = Math.max(1, Math.min(4, nz)); if (cx == null) { cx = V / 2; cy = V / 2; }
+            var s0 = sc(), px = (cx - x) / s0, py = (cy - y) / s0; z = nz; var s1 = sc(); x = cx - px * s1; y = cy - py * s1;
+            range.value = z; draw();
+          }
+          x = (V - W * base) / 2; y = (V - H * base) / 2; draw();
+          // drag with mouse or finger, pinch with two fingers
+          var pts = {}, last = null, pinch = null;
+          function rel(e) { var r = area.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+          area.addEventListener("pointerdown", function (e) { area.setPointerCapture(e.pointerId); pts[e.pointerId] = rel(e); last = rel(e); pinch = null; e.preventDefault(); });
+          area.addEventListener("pointermove", function (e) {
+            if (!pts[e.pointerId]) return; pts[e.pointerId] = rel(e);
+            var ids = Object.keys(pts);
+            if (ids.length >= 2) {
+              var a1 = pts[ids[0]], a2 = pts[ids[1]], d = Math.hypot(a1.x - a2.x, a1.y - a2.y), c = { x: (a1.x + a2.x) / 2, y: (a1.y + a2.y) / 2 };
+              if (pinch) zoomTo(z * d / pinch, c.x, c.y);
+              pinch = d; last = null; return;
+            }
+            var p2 = rel(e); if (last) { x += p2.x - last.x; y += p2.y - last.y; draw(); } last = p2;
+          });
+          function up(e) { delete pts[e.pointerId]; pinch = null; last = null; }
+          area.addEventListener("pointerup", up); area.addEventListener("pointercancel", up);
+          area.addEventListener("wheel", function (e) { e.preventDefault(); var c = rel(e); zoomTo(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08), c.x, c.y); }, { passive: false });
+          range.oninput = function () { zoomTo(+range.value); };
+          $("#cz-in", box).onclick = function () { zoomTo(z + 0.25); };
+          $("#cz-out", box).onclick = function () { zoomTo(z - 0.25); };
+          function finish(v) { if (done) return; done = true; URL.revokeObjectURL(url); close(); v ? ok(v) : no({ msg: "" }); }
+          $("#cr-no", box).onclick = function () { finish(null); };
+          box.parentNode.addEventListener("click", function (e) { if (e.target === box.parentNode) finish(null); });
+          $("#cr-ok", box).onclick = function () {
+            var s = sc(), c = document.createElement("canvas"); c.width = c.height = 256;
+            var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+            g.drawImage(img, -x / s, -y / s, V / s, V / s, 0, 0, 256, 256);
+            var d = c.toDataURL("image/webp", 0.85); if (!/^data:image\/webp/.test(d)) d = c.toDataURL("image/jpeg", 0.85);
+            finish(d);
+          };
+        });
     });
   }
   // the photo picker used in "My photo" and in the team window
