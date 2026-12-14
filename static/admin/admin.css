@@ -595,3 +595,23 @@ html[dir="rtl"] .acct-out svg.i { transform: scaleX(-1); }
 .ph-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .ph-btns label.btn { cursor: pointer; }
 .ph-err:empty { display: none; }
+
+/* account menu: photo on top */
+.menu-pop .who2 { flex-direction: column; text-align: center; gap: 8px; padding: 10px 10px 8px; border-bottom: 0; margin: 0; }
+.who2 > span:last-child { text-align: center; }
+.ava-btn { position: relative; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 50%; }
+.ava-btn:focus-visible { outline: 2px solid var(--p); outline-offset: 3px; }
+.ava.lg { width: 72px; height: 72px; font-size: 28px; }
+.ava-btn .cam { position: absolute; inset-inline-end: -2px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%; background: var(--p-d, #3A2A68); color: #fff; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+.ava-btn .cam svg { width: 13px; height: 13px; }
+.ph-acts { display: flex; gap: 6px; padding: 4px 6px 10px; border-bottom: 1px solid var(--stroke); margin-bottom: 6px; }
+.menu-pop .ph-acts button { flex: 1; justify-content: center; font-size: 13px; padding: 9px 8px; border-radius: 12px; background: var(--soft); white-space: nowrap; }
+.menu-pop .ph-acts button:hover { background: var(--soft2); }
+.ph-view { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 18px; }
+.ph-view img { width: min(300px, 70vw); aspect-ratio: 1; object-fit: cover; border-radius: 24px; box-shadow: var(--sh); margin-bottom: 8px; }
+.ph-view b { font-size: 17px; }
+.ph-view small { color: var(--muted); }
+.menu-pop .ava-btn, .menu-pop .ava-btn:hover { width: auto; display: inline-block; align-self: center; padding: 0; margin: 0; background: none; border-radius: 50%; box-shadow: none; }
+.acct2 .ph-acts { flex-direction: column; gap: 0; padding: 0 0 6px; }
+.acct2 .menu-pop .ph-acts button { justify-content: flex-start; background: none; font-size: inherit; padding: 11px 14px; border-radius: 14px; }
+.acct2 .menu-pop .ph-acts button:hover { background: var(--soft); }

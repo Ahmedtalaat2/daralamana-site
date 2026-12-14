@@ -4,6 +4,10 @@
 window.DAR_AR = {
   /* recovery */
   "Recovery code": "كود الاستعادة",
+  "Change photo": "تغيير الصورة",
+  "View photo": "عرض الصورة",
+  "Add a photo": "إضافة صورة",
+  "Close": "إغلاق",
   "My photo": "صورتي",
   "Photo": "الصورة",
   "Choose a photo": "اختر صورة",

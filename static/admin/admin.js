@@ -413,7 +413,7 @@
     '<button type="button" class="btn sm ghost ph-rm">Remove photo</button></div></div><small class="ph-err err"></small></div>';
   function myPhoto() {
     var m = me() || {}, photo = m.photo || "";
-    modal("<h1>My photo</h1>" + PHOTO_FIELD.replace("<span>Photo</span>", "") +
+    modal("<h1>" + (okPhoto(m.photo) ? "Change photo" : "Add a photo") + "</h1>" + PHOTO_FIELD.replace("<span>Photo</span>", "") +
       '<p class="muted" style="font-size:13.5px">A clear photo of your face works best. It shows next to your name in the dashboard.</p>' +
       '<div class="err" id="ph-err2"></div><div class="row"><button class="btn pri" id="ph-ok">Save</button><button class="btn ghost" id="ph-no">Cancel</button></div>',
       function (box, close) {
@@ -432,6 +432,12 @@
         };
       });
   }
+  function viewPhoto() {
+    var m = me() || {}; if (!okPhoto(m.photo)) return myPhoto();
+    modal('<div class="ph-view"><img src="' + m.photo + '" alt=""><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></div>" +
+      '<div class="row"><button class="btn pri" id="pv-ch">' + ic("image") + '<span>Change photo</span></button><button class="btn ghost" id="pv-no">Close</button></div>',
+      function (box, close) { $("#pv-no", box).onclick = close; $("#pv-ch", box).onclick = function () { close(); myPhoto(); }; });
+  }
   function roleName(m) { return m && m.role === "manager" ? tr("Manager", "مدير") : tr("Staff", "موظف"); }
   function shell(active, inner) {
     var tabs = allowedTabs();
@@ -447,11 +453,15 @@
     var menuItems =
       '<a href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + '<span>Open website</span></a>' +
       (isBoss() ? '<button data-act="umami">' + ic("bars") + "<span>" + (umamiOn() ? "Visitor counter" : "Connect visitor counter") + "</span></button>" : "") +
-      '<button data-act="photo">' + ic("user") + '<span>My photo</span></button>' +
       '<button data-act="pass">' + ic("key") + '<span>Change my password</span></button>' +
       (isBoss() ? '<button data-act="recovery">' + ic("lock") + '<span>Recovery code</span></button>' : "") +
       "";
-    var menuCore = menuItems;
+    var hasPh = okPhoto(m.photo);
+    var phRow = '<div class="ph-acts"><button type="button" data-act="photo">' + ic("image") + "<span>" + (hasPh ? "Change photo" : "Add a photo") + "</span></button>" +
+      (hasPh ? '<button type="button" data-act="photo-view">' + ic("eye") + "<span>View photo</span></button>" : "") + "</div>";
+    var who = '<div class="who who2"><button type="button" class="ava-btn" data-act="' + (hasPh ? "photo-view" : "photo") + '" aria-label="' + (hasPh ? "View photo" : "Add a photo") + '">' + avaHtml(m, "lg") + '<i class="cam">' + ic("image") + "</i></button>" +
+      '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span></div>" + phRow;
+    var menuCore = phRow + menuItems;
     menuItems += langBtn() + '<button data-act="out" class="red">' + ic("out") + '<span>Log out</span></button>';
     var d = new Date(), hour = d.getHours();
     var hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -460,7 +470,7 @@
       '<div class="mtop">' + logo + '<b>Dar Alamana</b><span class="sp"></span>' +
       (canWrite ? '<a class="btn pri add" href="#/new" aria-label="New article">' + ic("plus") + "</a>" : "") +
       '<div class="menu"><button class="btn icon" id="menu-btn" aria-label="Menu" aria-haspopup="true">' + ic("menu") + '</button><div class="menu-pop nav" id="menu-pop" hidden>' +
-      '<div class="who">' + avatar + '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span></div>" + menuItems + "</div></div></div>" +
+      who + menuItems + "</div></div></div>" +
       '<aside class="side side2">' +
       '<a class="brand2" href="#/" aria-label="Dar Alamana"><img src="../assets/img/logo-h.webp" alt="Dar Alamana" translate="no"></a>' +
       '<nav class="nav">' + links() + "</nav>" +
@@ -473,7 +483,7 @@
       (can("posts") ? '<form class="search" id="q-form" role="search">' + ic("search") + '<input id="q-in" type="search" placeholder="Search articles..." autocomplete="off"></form>' : '<span class="sp"></span>') +
       '<button class="rb" data-act="lang" aria-label="Language" title="Language">' + ic("lang") + "</button>" +
       '<div class="menu"><button class="rb' + (okPhoto(m.photo) ? " rb-ph" : "") + '" id="me-btn" aria-label="My account" aria-haspopup="true">' + (okPhoto(m.photo) ? '<img src="' + m.photo + '" alt="">' : ic("user")) + '</button><div class="menu-pop nav" id="me-pop" hidden>' +
-      '<div class="who">' + avatar + '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span></div>" + menuItems + "</div></div></div>" +
+      who + menuItems + "</div></div></div>" +
       '<header class="top"><div class="hi"><h1><span class="hello">' + hello + "</span>" + tr(", ", "، ") + '<span translate="no">' + esc(m.name || "Dar Alamana") + "</span></h1><p>" + d.toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "</p></div>" +
       "</header>" +
       '<main id="main">' + inner + "</main></div>" +
@@ -488,7 +498,7 @@
     $$("[data-act]").forEach(function (b) {
       b.onclick = function () {
         pop.hidden = true; pop2.hidden = true; pop3.hidden = true; var a = b.dataset.act;
-        if (a === "pass") changePassword(); else if (a === "photo") myPhoto(); else if (a === "recovery") makeRecovery(); else if (a === "umami") setupUmami(); else if (a === "lang") switchLang(LANG === "ar" ? "en" : "ar");
+        if (a === "pass") changePassword(); else if (a === "photo") myPhoto(); else if (a === "photo-view") viewPhoto(); else if (a === "recovery") makeRecovery(); else if (a === "umami") setupUmami(); else if (a === "lang") switchLang(LANG === "ar" ? "en" : "ar");
         else confirmBox("Log out?", "You will need your username and password to log in again.", "Log out").then(function (ok) { if (ok) logout(); });
       };
     });
