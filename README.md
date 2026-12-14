@@ -20,8 +20,8 @@
 1. في Coolify: **New Resource ← Public/Private Repository (GitHub App)** واختار الريبو ده والفرع `main`.
 2. Build Pack: **Dockerfile** (الملف موجود في الريبو).
 3. Port: `80`.
-4. Environment Variables: ضيف `SITE_URL` = رابط الموقع الكامل، مثال `https://daralamana.qa`، وفعّل عليه "Build Variable".
-5. حط الدومين في خانة Domains (`https://daralamana.qa,https://www.daralamana.qa`)، وفعّل **Auto Deploy**. Coolify بيطلع شهادة SSL مجانية لوحده.
+4. Environment Variables: ضيف `SITE_URL` = رابط الموقع الكامل، مثال `https://daralamananursing.qa`، وفعّل عليه "Build Variable".
+5. حط الدومين في خانة Domains (`https://daralamananursing.qa,https://www.daralamananursing.qa`)، وفعّل **Auto Deploy**. Coolify بيطلع شهادة SSL مجانية لوحده.
 6. في لوحة الدومين: سجل `A` للـ `@` وللـ `www` على IP السيرفر، قبل ما تضغط Deploy.
 7. Health check جاهز في الـ Dockerfile. أي مقال جديد أو تعديل من لوحة التحكم بيعمل commit على `main`، وCoolify بيبني وينشر لوحده خلال دقيقة أو اتنين.
 8. روابط المقالات اللي اتغيرت من لوحة التحكم بتتحفظ في `content/redirects.json`، والبناء بيعمل منها تحويل 301 في nginx (وصفحة تحويل احتياطية على أي استضافة تانية).
