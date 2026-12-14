@@ -2,6 +2,10 @@
    Key = the English text exactly as it shows on screen. Value = the Arabic text.
    To change a word, change it here only. Missing keys simply stay in English. */
 window.DAR_AR = {
+  /* SEO check */
+  "SEO check": "فحص السيو",
+  "Main keyword": "الكلمة المفتاحية",
+  "The phrase families type in Google. Put it in the title, the description, the first paragraph and one heading.": "العبارة التي تكتبها الأسر في جوجل. ضعوها في العنوان والوصف وأول فقرة وعنوان فرعي واحد.",
   /* layout + menu */
   "Dar Alamana": "دار الأمانة",
   "Dar Alamana Dashboard": "لوحة تحكم دار الأمانة",
