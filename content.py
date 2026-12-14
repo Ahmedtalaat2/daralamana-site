@@ -2,12 +2,12 @@
 # كل النصوص هنا. غيّر البيانات الحقيقية في CONFIG فقط.
 
 CONFIG = {
-    "base_url": "https://daralamana.qa",  # الدومين الحقيقي (أو حطه في متغير SITE_URL في Coolify)
+    "base_url": "https://daralamananursing.qa",  # الدومين الحقيقي (أو حطه في متغير SITE_URL في Coolify)
     "whatsapp": "97430530001",          # رقم الواتساب بدون + أو مسافات
     "whatsapp_display": "+974 3053 0001",
     "phone": "+97430530001",
     "phone_display": "+974 3053 0001",
-    "email": "info@daralamana.qa",
+    "email": "info@daralamananursing.qa",
     "handle": "@daralamana.qa",
     "instagram": "https://instagram.com/daralamana.qa",
     "tiktok": "https://tiktok.com/@daralamana.qa",
@@ -290,7 +290,7 @@ T = {
 
 PRIVACY = {
     "ar": [
-        ("من نحن", "«دار الأمانة للرعاية والخدمات الصحية» في الدوحة - قطر، هي الجهة المسؤولة عن بياناتكم الشخصية التي تصلنا عبر هذا الموقع أو الواتساب أو الهاتف. نتعامل مع هذه البيانات وفق قانون دولة قطر رقم (13) لسنة 2016 بشأن حماية خصوصية البيانات الشخصية. ولأي استفسار يخص بياناتكم يسعدنا تواصلكم على <bdi dir=\"ltr\">info@daralamana.qa</bdi>."),
+        ("من نحن", "«دار الأمانة للرعاية والخدمات الصحية» في الدوحة - قطر، هي الجهة المسؤولة عن بياناتكم الشخصية التي تصلنا عبر هذا الموقع أو الواتساب أو الهاتف. نتعامل مع هذه البيانات وفق قانون دولة قطر رقم (13) لسنة 2016 بشأن حماية خصوصية البيانات الشخصية. ولأي استفسار يخص بياناتكم يسعدنا تواصلكم على <bdi dir=\"ltr\">info@daralamananursing.qa</bdi>."),
         ("ما البيانات التي نجمعها؟", "عبر نموذج الطلب: الاسم، ورقم الجوال، والمنطقة، والخدمة المطلوبة، وصلة المريض بكم، ولغة التواصل المفضلة، والموعد المناسب، وأي ملاحظة تكتبونها. ولا نطلب معلومات طبية عبر الموقع، فنسألكم عنها بخصوصية عند التواصل. وعند تقديم الخدمة قد نحتفظ بمعلومات عن حالة المريض وتعليمات الطبيب المعالج، بالقدر اللازم لرعايته فقط."),
         ("البيانات الصحية والمتابعة اليومية", "نعامل كل ما يتعلق بصحة المريض بوصفه بيانات ذات طبيعة خاصة. فلا يطّلع عليها إلا مقدمة الرعاية وفريق المتابعة المعنيّان بالحالة، وتُرسَل المتابعة اليومية إلى رقم الأسرة المعتمد لدينا فقط، ولا ننشر أي صورة أو معلومة عن المريض دون موافقة كتابية منكم."),
         ("بيانات الأطفال", "حين تكون الرعاية لمولود أو طفل، نتلقى البيانات من الوالدين أو ولي الأمر فقط، ونتواصل معهم وحدهم بشأن حالة الطفل."),
@@ -300,11 +300,11 @@ PRIVACY = {
         ("مع من نشارك البيانات؟", "لا نبيع بياناتكم ولا نؤجرها. نشاركها فقط مع مقدمة الرعاية المكلّفة بالحالة، ومع مزوّدي خدمات تقنية نعتمد عليهم في تشغيل الموقع واستقبال الطلبات والتواصل، أو مع جهة رسمية إذا طلب القانون ذلك."),
         ("مدة الاحتفاظ بالبيانات", "نحتفظ ببياناتكم طوال مدة الخدمة، ولمدة سنتين بعد انتهائها، ثم نحذفها، ما لم يُلزمنا القانون أو الجهات الصحية المختصة بالاحتفاظ بها مدة أطول."),
         ("كيف نحمي بياناتكم؟", "يعمل الموقع عبر اتصال مشفّر، ونقصر الاطلاع على البيانات على من يحتاجها في عمله، ونتخذ إجراءات معقولة لحمايتها من الفقدان أو الوصول غير المصرّح به."),
-        ("حقوقكم", "يحق لكم معرفة البيانات التي نحتفظ بها عنكم، وطلب تصحيحها أو حذفها، وسحب موافقتكم على استخدامها، والاعتراض على الرسائل التسويقية. راسلونا على <bdi dir=\"ltr\">info@daralamana.qa</bdi>، وسنرد عليكم في أقرب وقت."),
+        ("حقوقكم", "يحق لكم معرفة البيانات التي نحتفظ بها عنكم، وطلب تصحيحها أو حذفها، وسحب موافقتكم على استخدامها، والاعتراض على الرسائل التسويقية. راسلونا على <bdi dir=\"ltr\">info@daralamananursing.qa</bdi>، وسنرد عليكم في أقرب وقت."),
         ("تحديث هذه السياسة", "قد نحدّث هذه السياسة من وقت لآخر، وننشر أي تعديل في هذه الصفحة. آخر تحديث: ديسمبر 2026."),
     ],
     "en": [
-        ("Who we are", "Dar Alamana for Care & Health Services, Doha, Qatar, is responsible for the personal data you share with us through this website, WhatsApp or by phone. We handle it in line with Qatar Law No. 13 of 2016 on Personal Data Privacy Protection. For any question about your data, please write to info@daralamana.qa."),
+        ("Who we are", "Dar Alamana for Care & Health Services, Doha, Qatar, is responsible for the personal data you share with us through this website, WhatsApp or by phone. We handle it in line with Qatar Law No. 13 of 2016 on Personal Data Privacy Protection. For any question about your data, please write to info@daralamananursing.qa."),
         ("What we collect", "Through the request form: your name, mobile number, area, the service requested, your relationship to the patient, preferred language, preferred timing and any note you write. We do not ask for medical information on the website; we ask about it privately when we contact you. When we provide care, we may keep information about the patient's condition and the treating doctor's instructions, only as far as needed for their care."),
         ("Health information and daily follow-up", "We treat everything related to the patient's health as data of a special nature. Only the caregiver and follow-up team assigned to the case can see it, daily follow-up is sent only to the family number registered with us, and we never publish any photo or detail of a patient without your written consent."),
         ("Children's data", "When care is for a newborn or child, we receive data only from the parents or legal guardian, and we discuss the child's condition with them alone."),
@@ -314,7 +314,7 @@ PRIVACY = {
         ("Who we share data with", "We never sell or rent your data. We share it only with the caregiver assigned to your case, with technical service providers we rely on to run the website, receive requests and communicate, or with an official authority where the law requires it."),
         ("How long we keep data", "We keep your data for as long as we provide the service and for two years after it ends, then delete it, unless the law or the competent health authorities require us to keep it longer."),
         ("How we protect your data", "The website runs over an encrypted connection, access to data is limited to those who need it for their work, and we take reasonable measures to protect it from loss or unauthorised access."),
-        ("Your rights", "You may ask what data we hold about you, request its correction or deletion, withdraw your consent to its use, and opt out of marketing messages. Write to info@daralamana.qa and we will reply as soon as possible."),
+        ("Your rights", "You may ask what data we hold about you, request its correction or deletion, withdraw your consent to its use, and opt out of marketing messages. Write to info@daralamananursing.qa and we will reply as soon as possible."),
         ("Changes to this policy", "We may update this policy from time to time and will publish any change on this page. Last updated: December 2026."),
     ],
 }
