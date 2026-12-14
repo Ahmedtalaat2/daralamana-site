@@ -4,6 +4,11 @@
 window.DAR_AR = {
   /* recovery */
   "Recovery code": "كود الاستعادة",
+  "My photo": "صورتي",
+  "Photo": "الصورة",
+  "Choose a photo": "اختر صورة",
+  "Remove photo": "حذف الصورة",
+  "A clear photo of your face works best. It shows next to your name in the dashboard.": "يُفضّل صورة واضحة للوجه. ستظهر بجانب اسمك في لوحة التحكم.",
   /* SEO check */
   "Date and status": "التاريخ والحالة",
   "SEO check": "فحص السيو",
