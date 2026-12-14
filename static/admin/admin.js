@@ -368,6 +368,70 @@
     return [["", "home", "Dashboard", "dash"], ["posts", "posts", "Articles", "posts"], ["new", "plus", "New article", "write"], ["settings", "gear", "Settings", "settings"], ["users", "users", "Team", "team"]]
       .filter(function (x) { return x[3] === "team" ? isBoss() : can(x[3]); });
   }
+  // profile photo: a small square picture kept with the person's details (inside the locked team file)
+  function okPhoto(x) { return typeof x === "string" && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(x) && x.length < 120000; }
+  function avaHtml(u, cls) {
+    u = u || {};
+    if (okPhoto(u.photo)) return '<span class="ava has-img' + (cls ? " " + cls : "") + '"><img src="' + u.photo + '" alt=""></span>';
+    return '<span class="ava' + (cls ? " " + cls : "") + '" translate="no">' + esc(String(u.name || u.u || "?").trim().charAt(0).toUpperCase()) + "</span>";
+  }
+  // read a picture, cut the middle square, make it 256x256 (WebP, or JPEG where WebP can't be made)
+  function photoFromFile(file) {
+    return new Promise(function (ok, no) {
+      if (!file || !/^image\//.test(file.type)) return no({ msg: tr("Please choose a photo (JPG, PNG or WebP).", "اختر صورة (JPG أو PNG أو WebP).") });
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var n = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas"); c.width = c.height = 256;
+        var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+        g.drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 256, 256);
+        URL.revokeObjectURL(url);
+        var d = c.toDataURL("image/webp", 0.82); if (!/^data:image\/webp/.test(d)) d = c.toDataURL("image/jpeg", 0.82);
+        ok(d);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); no({ msg: tr("This photo can’t be opened. Try another one.", "تعذّر فتح هذه الصورة. جرّب صورة أخرى.") }); };
+      img.src = url;
+    });
+  }
+  // the photo picker used in "My photo" and in the team window
+  function photoField(box, u, onChange) {
+    var cur = okPhoto(u && u.photo) ? u.photo : "";
+    var wrap = $(".ph-pick", box);
+    function draw() {
+      $(".ph-prev", wrap).innerHTML = avaHtml({ name: u && (u.name || u.u), photo: cur }, "xl");
+      $(".ph-rm", wrap).hidden = !cur;
+      onChange(cur);
+    }
+    $(".ph-file", wrap).onchange = function () {
+      var f = this.files && this.files[0], err = $(".ph-err", wrap); this.value = ""; err.textContent = "";
+      photoFromFile(f).then(function (d) { cur = d; draw(); }).catch(function (e) { err.textContent = (e && e.msg) || ""; });
+    };
+    $(".ph-rm", wrap).onclick = function () { cur = ""; draw(); };
+    draw();
+  }
+  var PHOTO_FIELD = '<div class="fld ph-pick"><span>Photo</span><div class="ph-row"><span class="ph-prev"></span><div class="ph-btns">' +
+    '<label class="btn sm">' + '<input type="file" class="ph-file" accept="image/*" hidden><span>Choose a photo</span></label>' +
+    '<button type="button" class="btn sm ghost ph-rm">Remove photo</button></div></div><small class="ph-err err"></small></div>';
+  function myPhoto() {
+    var m = me() || {}, photo = m.photo || "";
+    modal("<h1>My photo</h1>" + PHOTO_FIELD.replace("<span>Photo</span>", "") +
+      '<p class="muted" style="font-size:13.5px">A clear photo of your face works best. It shows next to your name in the dashboard.</p>' +
+      '<div class="err" id="ph-err2"></div><div class="row"><button class="btn pri" id="ph-ok">Save</button><button class="btn ghost" id="ph-no">Cancel</button></div>',
+      function (box, close) {
+        photoField(box, m, function (d) { photo = d; });
+        $("#ph-no", box).onclick = close;
+        $("#ph-ok", box).onclick = function () {
+          var btn = this, err = $("#ph-err2", box); btn.disabled = true; err.textContent = "Saving...";
+          teamChange(function (t2) {
+            var rec = (t2.data.users || []).filter(function (x) { return x.id === m.id; })[0];
+            if (!rec) throw { msg: tr("Your account was not found. Log out and in again.", "لم يتم العثور على حسابك. سجّل الخروج ثم ادخل مرة أخرى.") };
+            if (photo) rec.photo = photo; else delete rec.photo;
+          }, "Update profile photo").then(function () {
+            if (photo) S.vault.me.photo = photo; else delete S.vault.me.photo;
+            saveSession(S.vault); close(); toast("Saved ✓"); route(true);
+          }).catch(function (e) { btn.disabled = false; err.textContent = (e && e.msg) || "Couldn’t save. Check your internet and try again."; });
+        };
+      });
+  }
   function roleName(m) { return m && m.role === "manager" ? tr("Manager", "مدير") : tr("Staff", "موظف"); }
   function shell(active, inner) {
     var tabs = allowedTabs();
@@ -379,10 +443,11 @@
     }
     var logo = '<span class="logo-chip"><img src="../assets/img/logo-icon.png" alt=""></span>';
     var m = me() || {};
-    var avatar = '<span class="ava" translate="no">' + esc(String(m.name || m.u || "?").trim().charAt(0).toUpperCase()) + "</span>";
+    var avatar = avaHtml(m);
     var menuItems =
       '<a href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + '<span>Open website</span></a>' +
       (isBoss() ? '<button data-act="umami">' + ic("bars") + "<span>" + (umamiOn() ? "Visitor counter" : "Connect visitor counter") + "</span></button>" : "") +
+      '<button data-act="photo">' + ic("user") + '<span>My photo</span></button>' +
       '<button data-act="pass">' + ic("key") + '<span>Change my password</span></button>' +
       (isBoss() ? '<button data-act="recovery">' + ic("lock") + '<span>Recovery code</span></button>' : "") +
       "";
@@ -407,7 +472,7 @@
       '<div class="colm"><div class="topbar">' +
       (can("posts") ? '<form class="search" id="q-form" role="search">' + ic("search") + '<input id="q-in" type="search" placeholder="Search articles..." autocomplete="off"></form>' : '<span class="sp"></span>') +
       '<button class="rb" data-act="lang" aria-label="Language" title="Language">' + ic("lang") + "</button>" +
-      '<div class="menu"><button class="rb" id="me-btn" aria-label="My account" aria-haspopup="true">' + ic("user") + '</button><div class="menu-pop nav" id="me-pop" hidden>' +
+      '<div class="menu"><button class="rb' + (okPhoto(m.photo) ? " rb-ph" : "") + '" id="me-btn" aria-label="My account" aria-haspopup="true">' + (okPhoto(m.photo) ? '<img src="' + m.photo + '" alt="">' : ic("user")) + '</button><div class="menu-pop nav" id="me-pop" hidden>' +
       '<div class="who">' + avatar + '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span></div>" + menuItems + "</div></div></div>" +
       '<header class="top"><div class="hi"><h1><span class="hello">' + hello + "</span>" + tr(", ", "، ") + '<span translate="no">' + esc(m.name || "Dar Alamana") + "</span></h1><p>" + d.toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "</p></div>" +
       "</header>" +
@@ -423,7 +488,7 @@
     $$("[data-act]").forEach(function (b) {
       b.onclick = function () {
         pop.hidden = true; pop2.hidden = true; pop3.hidden = true; var a = b.dataset.act;
-        if (a === "pass") changePassword(); else if (a === "recovery") makeRecovery(); else if (a === "umami") setupUmami(); else if (a === "lang") switchLang(LANG === "ar" ? "en" : "ar");
+        if (a === "pass") changePassword(); else if (a === "photo") myPhoto(); else if (a === "recovery") makeRecovery(); else if (a === "umami") setupUmami(); else if (a === "lang") switchLang(LANG === "ar" ? "en" : "ar");
         else confirmBox("Log out?", "You will need your username and password to log in again.", "Log out").then(function (ok) { if (ok) logout(); });
       };
     });
@@ -1326,7 +1391,7 @@
       var rows = users.map(function (u) {
         var boss = u.role === "manager";
         var chips = boss ? '<span class="tag">Everything</span>' : (u.perms && u.perms.length ? u.perms.map(function (p) { return '<span class="tag soft" translate="no">' + esc(permLabel(p)) + "</span>"; }).join("") : '<span class="tag draft">No access yet</span>');
-        return '<div class="card urow"><span class="ava big" translate="no">' + esc(String(u.name || u.u).charAt(0).toUpperCase()) + "</span>" +
+        return '<div class="card urow">' + avaHtml(u, "big") +
           '<div class="m"><b><span translate="no">' + esc(u.name || u.u) + "</span>" + (u.id === my ? ' <small class="muted">(you)</small>' : "") + "</b>" +
           '<small><span class="tag ' + (boss ? "boss" : "") + '">' + (boss ? "Manager" : "Staff") + '</span><span dir="ltr" translate="no">@' + esc(u.u) + "</span></small>" +
           '<div class="chips2">' + chips + "</div></div>" +
@@ -1373,7 +1438,8 @@
     var boxes = PERMS.map(function (p) {
       return '<label class="check"><input type="checkbox" data-p="' + p[0] + '"' + ((u.perms || []).indexOf(p[0]) >= 0 ? " checked" : "") + '><span translate="no">' + esc(tr(p[1], p[2])) + "</span></label>";
     }).join("");
-    modal('<h1>' + (isNew ? "Add a person" : "Edit person") + "</h1>" +
+    var photo = u.photo || "";
+    modal('<h1>' + (isNew ? "Add a person" : "Edit person") + "</h1>" + PHOTO_FIELD +
       '<label class="fld"><span>Full name</span><input class="inp" id="m-name" maxlength="60" value="' + esc(u.name || "") + '" placeholder="Example: Sara Ahmed"></label>' +
       '<label class="fld"><span>Username</span><input class="inp ltr" id="m-user" dir="ltr" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(u.u || "") + '"' + (isNew ? "" : " disabled") + ' placeholder="sara"><small>' + (isNew ? "English letters and numbers, no spaces. They use it to log in." : "The username can’t be changed.") + "</small></label>" +
       '<label class="fld"><span>' + (isNew ? "Password" : "New password (leave empty to keep the old one)") + '</span><div class="pw"><input class="inp ltr" id="m-pass" type="text" autocomplete="new-password" spellcheck="false"><button type="button" class="btn sm" id="m-gen">Make one</button></div><small>At least 10 characters.</small></label>' +
@@ -1383,6 +1449,7 @@
       '<div class="err" id="m-err"></div><div class="row"><button class="btn pri" id="m-ok">Save</button><button class="btn ghost" id="m-no">Cancel</button></div>',
       function (box, close) {
         var role = u.role === "manager" ? "manager" : "staff";
+        photoField(box, u, function (d) { photo = d; });
         function drawRole() { $$("#m-role button", box).forEach(function (b) { b.classList.toggle("on", b.dataset.r === role); }); $("#m-perms", box).hidden = role === "manager"; $("#m-bossnote", box).hidden = role !== "manager"; }
         $$("#m-role button", box).forEach(function (b) { b.onclick = function () { role = b.dataset.r; drawRole(); }; });
         drawRole();
@@ -1415,6 +1482,7 @@
               if (!isNew && !cur) throw { msg: "This person was removed. Close this window and try again." };
               if (!isNew && cur.role === "manager" && role !== "manager" && list.filter(function (x) { return x.role === "manager"; }).length < 2) throw { msg: "The team needs at least one manager. Make someone else a manager first." };
               var rec = cur || { id: id, u: user }; rec.name = name; rec.role = role; rec.perms = role === "manager" ? [] : perms;
+              if (okPhoto(photo)) rec.photo = photo; else delete rec.photo;
               if (isNew) { rec.added = today(); list.push(rec); }
               saved = rec;
               return pass ? wrapKey(raw, pass).then(function (e) { t2.j.logins[id] = e; }) : null;
