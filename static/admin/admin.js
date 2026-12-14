@@ -882,7 +882,10 @@
     body.addEventListener("paste", function (e) {
       var t = (e.clipboardData || window.clipboardData).getData("text/plain"); if (t == null) return;
       e.preventDefault();
-      var parts = t.replace(/\r/g, "").split(/\n\s*\n/).map(function (p) { return esc(p.trim()).replace(/\n/g, "<br>"); }).filter(Boolean);
+      t = t.replace(/\r/g, "");
+      // pasted Markdown (## heading, ### sub, - list, 1. list, > note, **bold**, [text](link)) becomes real formatting
+      if (/^(#{2,4} |[-*] |\d+[.)] |> )/m.test(t)) { document.execCommand("insertHTML", false, mdToHtml(t)); S.dirty = true; return; }
+      var parts = t.split(/\n\s*\n/).map(function (p) { return esc(p.trim()).replace(/\n/g, "<br>"); }).filter(Boolean);
       document.execCommand("insertHTML", false, parts.length > 1 ? parts.map(function (p) { return "<p>" + p + "</p>"; }).join("") : (parts[0] || ""));
       S.dirty = true;
     });
