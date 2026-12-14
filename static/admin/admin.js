@@ -385,8 +385,9 @@
       (isBoss() ? '<button data-act="umami">' + ic("bars") + "<span>" + (umamiOn() ? "Visitor counter" : "Connect visitor counter") + "</span></button>" : "") +
       '<button data-act="pass">' + ic("key") + '<span>Change my password</span></button>' +
       (isBoss() ? '<button data-act="recovery">' + ic("lock") + '<span>Recovery code</span></button>' : "") +
-      langBtn() +
-      '<button data-act="out" class="red">' + ic("out") + '<span>Log out</span></button>';
+      "";
+    var menuCore = menuItems;
+    menuItems += langBtn() + '<button data-act="out" class="red">' + ic("out") + '<span>Log out</span></button>';
     var d = new Date(), hour = d.getHours();
     var hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
     var canWrite = can("write");
@@ -395,11 +396,14 @@
       (canWrite ? '<a class="btn pri add" href="#/new" aria-label="New article">' + ic("plus") + "</a>" : "") +
       '<div class="menu"><button class="btn icon" id="menu-btn" aria-label="Menu" aria-haspopup="true">' + ic("menu") + '</button><div class="menu-pop nav" id="menu-pop" hidden>' +
       '<div class="who">' + avatar + '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span></div>" + menuItems + "</div></div></div>" +
-      '<aside class="side">' +
-      '<a class="brand" href="#/">' + logo + '<span><b>Dar Alamana</b><small>Admin dashboard</small></span></a>' +
+      '<aside class="side side2">' +
+      '<a class="brand2" href="#/" aria-label="Dar Alamana"><img src="../assets/img/logo-h.webp" alt="Dar Alamana" translate="no"></a>' +
       '<nav class="nav">' + links() + "</nav>" +
-      '<span class="sp"></span><div class="acct"><div class="who">' + avatar + '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span>" +
-      '<span class="tag dark">' + roleName(m) + "</span></div>" + '<nav class="nav mini">' + menuItems + "</nav></div></aside>" +
+      '<span class="sp"></span>' +
+      '<div class="lseg" role="group" aria-label="Language"><button type="button" data-l="ar"' + (LANG === "ar" ? ' class="on"' : "") + '>عربي</button><button type="button" data-l="en"' + (LANG === "en" ? ' class="on"' : "") + '>ENGLISH</button></div>' +
+      '<div class="acct2"><button type="button" class="acct-btn" id="acct-btn" aria-haspopup="true">' + avatar + '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span></button>" +
+      '<button type="button" class="acct-out" data-act="out" aria-label="Log out" title="Log out">' + ic("out") + "</button>" +
+      '<div class="menu-pop nav up" id="acct-pop" hidden>' + menuCore + "</div></div></aside>" +
       '<div class="colm"><div class="topbar">' +
       (can("posts") ? '<form class="search" id="q-form" role="search">' + ic("search") + '<input id="q-in" type="search" placeholder="Search articles..." autocomplete="off"></form>' : '<span class="sp"></span>') +
       '<button class="rb" data-act="lang" aria-label="Language" title="Language">' + ic("lang") + "</button>" +
@@ -409,14 +413,16 @@
       "</header>" +
       '<main id="main">' + inner + "</main></div>" +
       (tabs.length > 1 ? '<nav class="btab">' + links(true) + "</nav>" : "");
-    var pop = $("#menu-pop"), pop2 = $("#me-pop");
+    var pop = $("#menu-pop"), pop2 = $("#me-pop"), pop3 = $("#acct-pop");
     $("#menu-btn").onclick = function (e) { e.stopPropagation(); pop.hidden = !pop.hidden; };
     $("#me-btn").onclick = function (e) { e.stopPropagation(); pop2.hidden = !pop2.hidden; };
-    document.onclick = function () { pop.hidden = true; pop2.hidden = true; };
+    $("#acct-btn").onclick = function (e) { e.stopPropagation(); pop3.hidden = !pop3.hidden; };
+    $$(".lseg button").forEach(function (b) { b.onclick = function () { if (b.dataset.l !== LANG) switchLang(b.dataset.l); }; });
+    document.onclick = function () { pop.hidden = true; pop2.hidden = true; pop3.hidden = true; };
     if ($("#q-form")) $("#q-form").onsubmit = function (e) { e.preventDefault(); listState.q = $("#q-in").value.trim(); if (location.hash === "#/posts") viewPosts(); else location.hash = "#/posts"; };
     $$("[data-act]").forEach(function (b) {
       b.onclick = function () {
-        pop.hidden = true; pop2.hidden = true; var a = b.dataset.act;
+        pop.hidden = true; pop2.hidden = true; pop3.hidden = true; var a = b.dataset.act;
         if (a === "pass") changePassword(); else if (a === "recovery") makeRecovery(); else if (a === "umami") setupUmami(); else if (a === "lang") switchLang(LANG === "ar" ? "en" : "ar");
         else confirmBox("Log out?", "You will need your username and password to log in again.", "Log out").then(function (ok) { if (ok) logout(); });
       };
