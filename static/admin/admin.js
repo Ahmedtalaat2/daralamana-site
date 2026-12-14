@@ -411,32 +411,45 @@
   var PHOTO_FIELD = '<div class="fld ph-pick"><span>Photo</span><div class="ph-row"><span class="ph-prev"></span><div class="ph-btns">' +
     '<label class="btn sm">' + '<input type="file" class="ph-file" accept="image/*" hidden><span>Choose a photo</span></label>' +
     '<button type="button" class="btn sm ghost ph-rm">Remove photo</button></div></div><small class="ph-err err"></small></div>';
-  function myPhoto() {
-    var m = me() || {}, photo = m.photo || "";
-    modal("<h1>" + (okPhoto(m.photo) ? "Change photo" : "Add a photo") + "</h1>" + PHOTO_FIELD.replace("<span>Photo</span>", "") +
-      '<p class="muted" style="font-size:13.5px">A clear photo of your face works best. It shows next to your name in the dashboard.</p>' +
-      '<div class="err" id="ph-err2"></div><div class="row"><button class="btn pri" id="ph-ok">Save</button><button class="btn ghost" id="ph-no">Cancel</button></div>',
-      function (box, close) {
-        photoField(box, m, function (d) { photo = d; });
-        $("#ph-no", box).onclick = close;
-        $("#ph-ok", box).onclick = function () {
-          var btn = this, err = $("#ph-err2", box); btn.disabled = true; err.textContent = "Saving...";
-          teamChange(function (t2) {
-            var rec = (t2.data.users || []).filter(function (x) { return x.id === m.id; })[0];
-            if (!rec) throw { msg: tr("Your account was not found. Log out and in again.", "لم يتم العثور على حسابك. سجّل الخروج ثم ادخل مرة أخرى.") };
-            if (photo) rec.photo = photo; else delete rec.photo;
-          }, "Update profile photo").then(function () {
-            if (photo) S.vault.me.photo = photo; else delete S.vault.me.photo;
-            saveSession(S.vault); close(); toast("Saved ✓"); route(true);
-          }).catch(function (e) { btn.disabled = false; err.textContent = (e && e.msg) || "Couldn’t save. Check your internet and try again."; });
-        };
-      });
-  }
   function viewPhoto() {
-    var m = me() || {}; if (!okPhoto(m.photo)) return myPhoto();
+    var m = me() || {}; if (!okPhoto(m.photo)) { location.hash = "#/account"; return; }
     modal('<div class="ph-view"><img src="' + m.photo + '" alt=""><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></div>" +
       '<div class="row"><button class="btn pri" id="pv-ch">' + ic("image") + '<span>Change photo</span></button><button class="btn ghost" id="pv-no">Close</button></div>',
-      function (box, close) { $("#pv-no", box).onclick = close; $("#pv-ch", box).onclick = function () { close(); myPhoto(); }; });
+      function (box, close) { $("#pv-no", box).onclick = close; $("#pv-ch", box).onclick = function () { close(); location.hash = "#/account"; }; });
+  }
+  function viewAccount() {
+    shell("account", loadingHtml());
+    var m = me() || {}, boss = isBoss(), photo = m.photo || "";
+    var chips = boss ? '<span class="tag">Everything</span>' : ((m.perms || []).length ? m.perms.map(function (p) { return '<span class="tag soft" translate="no">' + esc(permLabel(p)) + "</span>"; }).join("") : '<span class="tag draft">No access yet</span>');
+    $("#main").innerHTML =
+      '<div class="h"><div><h1>Account settings</h1><p>Your photo and name as the team sees them.</p></div></div>' +
+      '<div class="grid g2 acc-grid">' +
+      '<div class="card"><h2>' + ic("user") + "My profile</h2>" + PHOTO_FIELD +
+      '<label class="fld"><span>Full name</span><input class="inp" id="a-name" maxlength="60" value="' + esc(m.name || "") + '"></label>' +
+      '<div class="err" id="a-err"></div><div class="row"><button class="btn pri" id="a-ok">Save changes</button></div></div>' +
+      '<div class="card"><h2>' + ic("lock") + "Login and access</h2>" +
+      '<dl class="ro"><dt>Username</dt><dd dir="ltr" translate="no">@' + esc(m.u || "") + "</dd>" +
+      "<dt>Password</dt><dd>••••••••••</dd>" +
+      "<dt>Role</dt><dd>" + roleName(m) + "</dd>" +
+      '<dt>What you can do</dt><dd><div class="chips2">' + chips + "</div></dd></dl>" +
+      (boss
+        ? '<div class="row wrap"><button class="btn" data-act="pass">' + ic("key") + '<span>Change my password</span></button><button class="btn" data-act="recovery">' + ic("lock") + '<span>Recovery code</span></button><a class="btn" href="#/users">' + ic("users") + "<span>Manage team</span></a></div>"
+        : '<p class="note-lock">' + ic("lock") + "<span>Only a manager can change your username, password, role or what you can see. Ask your manager if something needs to change.</span></p>") +
+      "</div></div>";
+    photoField($("#main"), m, function (d) { photo = d; });
+    $$("#main [data-act]").forEach(function (b) { b.onclick = function () { if (b.dataset.act === "pass") changePassword(); else makeRecovery(); }; });
+    $("#a-ok").onclick = function () {
+      var name = $("#a-name").value.replace(/\s+/g, " ").trim(), err = $("#a-err"), btn = this;
+      if (!name) { err.textContent = "Please type your name."; return; }
+      btn.disabled = true; err.textContent = "Saving...";
+      teamChange(function (t2) {
+        var rec = (t2.data.users || []).filter(function (x) { return x.id === m.id; })[0];
+        if (!rec) throw { msg: tr("Your account was not found. Log out and in again.", "لم يتم العثور على حسابك. سجّل الخروج ثم ادخل مرة أخرى.") };
+        rec.name = name; if (okPhoto(photo)) rec.photo = photo; else delete rec.photo;   // only name and photo: never role, perms or login
+        S.vault.me.name = name; if (okPhoto(photo)) S.vault.me.photo = photo; else delete S.vault.me.photo;
+      }, "Update my profile").then(function () { saveSession(S.vault); toast("Saved ✓"); viewAccount(); })
+        .catch(function (e) { btn.disabled = false; err.textContent = (e && e.msg) || "Couldn’t save. Check your internet and try again."; });
+    };
   }
   function roleName(m) { return m && m.role === "manager" ? tr("Manager", "مدير") : tr("Staff", "موظف"); }
   function shell(active, inner) {
@@ -450,27 +463,22 @@
     var logo = '<span class="logo-chip"><img src="../assets/img/logo-icon.png" alt=""></span>';
     var m = me() || {};
     var avatar = avaHtml(m);
-    var menuItems =
-      '<a href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + '<span>Open website</span></a>' +
-      (isBoss() ? '<button data-act="umami">' + ic("bars") + "<span>" + (umamiOn() ? "Visitor counter" : "Connect visitor counter") + "</span></button>" : "") +
-      '<button data-act="pass">' + ic("key") + '<span>Change my password</span></button>' +
-      (isBoss() ? '<button data-act="recovery">' + ic("lock") + '<span>Recovery code</span></button>' : "") +
-      "";
     var hasPh = okPhoto(m.photo);
-    var phRow = '<div class="ph-acts"><button type="button" data-act="photo">' + ic("image") + "<span>" + (hasPh ? "Change photo" : "Add a photo") + "</span></button>" +
-      (hasPh ? '<button type="button" data-act="photo-view">' + ic("eye") + "<span>View photo</span></button>" : "") + "</div>";
-    var who = '<div class="who who2"><button type="button" class="ava-btn" data-act="' + (hasPh ? "photo-view" : "photo") + '" aria-label="' + (hasPh ? "View photo" : "Add a photo") + '">' + avaHtml(m, "lg") + '<i class="cam">' + ic("image") + "</i></button>" +
-      '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span></div>" + phRow;
-    var menuCore = phRow + menuItems;
-    menuItems += langBtn() + '<button data-act="out" class="red">' + ic("out") + '<span>Log out</span></button>';
+    var who = '<div class="who who2"><button type="button" class="ava-btn" data-act="' + (hasPh ? "photo-view" : "account") + '" aria-label="' + (hasPh ? "View photo" : "Account settings") + '">' + avaHtml(m, "lg") + "</button>" +
+      '<span><b translate="no">' + esc(m.name || m.u || "") + '</b><small><span dir="ltr" translate="no">@' + esc(m.u || "") + "</span> · " + roleName(m) + "</small></span></div>";
+    var menuItems = who +
+      '<a href="#/account" class="acc-link">' + ic("gear") + '<span>Account settings</span></a>' +
+      (isBoss() ? '<button data-act="umami">' + ic("bars") + "<span>" + (umamiOn() ? "Visitor counter" : "Connect visitor counter") + "</span></button>" : "") +
+      '<a href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + '<span>Open website</span></a>' +
+      langBtn() + '<button data-act="out" class="red">' + ic("out") + '<span>Log out</span></button>';
+    var menuCore = menuItems;
     var d = new Date(), hour = d.getHours();
     var hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
     var canWrite = can("write");
     app.innerHTML =
       '<div class="mtop">' + logo + '<b>Dar Alamana</b><span class="sp"></span>' +
       (canWrite ? '<a class="btn pri add" href="#/new" aria-label="New article">' + ic("plus") + "</a>" : "") +
-      '<div class="menu"><button class="btn icon" id="menu-btn" aria-label="Menu" aria-haspopup="true">' + ic("menu") + '</button><div class="menu-pop nav" id="menu-pop" hidden>' +
-      who + menuItems + "</div></div></div>" +
+      '<div class="menu"><button class="btn icon" id="menu-btn" aria-label="Menu" aria-haspopup="true">' + ic("menu") + '</button><div class="menu-pop nav acc-pop" id="menu-pop" hidden>' + menuItems + "</div></div></div>" +
       '<aside class="side side2">' +
       '<a class="brand2" href="#/" aria-label="Dar Alamana"><img src="../assets/img/logo-h.webp" alt="Dar Alamana" translate="no"></a>' +
       '<nav class="nav">' + links() + "</nav>" +
@@ -478,12 +486,11 @@
       '<div class="lseg" role="group" aria-label="Language"><button type="button" data-l="ar"' + (LANG === "ar" ? ' class="on"' : "") + '>عربي</button><button type="button" data-l="en"' + (LANG === "en" ? ' class="on"' : "") + '>ENGLISH</button></div>' +
       '<div class="acct2"><button type="button" class="acct-btn" id="acct-btn" aria-haspopup="true">' + avatar + '<span><b translate="no">' + esc(m.name || m.u || "") + "</b><small>" + roleName(m) + "</small></span></button>" +
       '<button type="button" class="acct-out" data-act="out" aria-label="Log out" title="Log out">' + ic("out") + "</button>" +
-      '<div class="menu-pop nav up" id="acct-pop" hidden>' + menuCore + "</div></div></aside>" +
+      '<div class="menu-pop nav up acc-pop" id="acct-pop" hidden>' + menuCore + "</div></div></aside>" +
       '<div class="colm"><div class="topbar">' +
       (can("posts") ? '<form class="search" id="q-form" role="search">' + ic("search") + '<input id="q-in" type="search" placeholder="Search articles..." autocomplete="off"></form>' : '<span class="sp"></span>') +
       '<button class="rb" data-act="lang" aria-label="Language" title="Language">' + ic("lang") + "</button>" +
-      '<div class="menu"><button class="rb' + (okPhoto(m.photo) ? " rb-ph" : "") + '" id="me-btn" aria-label="My account" aria-haspopup="true">' + (okPhoto(m.photo) ? '<img src="' + m.photo + '" alt="">' : ic("user")) + '</button><div class="menu-pop nav" id="me-pop" hidden>' +
-      who + menuItems + "</div></div></div>" +
+      '<div class="menu"><button class="rb' + (okPhoto(m.photo) ? " rb-ph" : "") + '" id="me-btn" aria-label="My account" aria-haspopup="true">' + (okPhoto(m.photo) ? '<img src="' + m.photo + '" alt="">' : ic("user")) + '</button><div class="menu-pop nav acc-pop" id="me-pop" hidden>' + menuItems + "</div></div></div>" +
       '<header class="top"><div class="hi"><h1><span class="hello">' + hello + "</span>" + tr(", ", "، ") + '<span translate="no">' + esc(m.name || "Dar Alamana") + "</span></h1><p>" + d.toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "</p></div>" +
       "</header>" +
       '<main id="main">' + inner + "</main></div>" +
@@ -494,11 +501,12 @@
     $("#acct-btn").onclick = function (e) { e.stopPropagation(); pop3.hidden = !pop3.hidden; };
     $$(".lseg button").forEach(function (b) { b.onclick = function () { if (b.dataset.l !== LANG) switchLang(b.dataset.l); }; });
     document.onclick = function () { pop.hidden = true; pop2.hidden = true; pop3.hidden = true; };
+    $$(".acc-pop a").forEach(function (x) { x.addEventListener("click", function () { pop.hidden = true; pop2.hidden = true; pop3.hidden = true; }); });
     if ($("#q-form")) $("#q-form").onsubmit = function (e) { e.preventDefault(); listState.q = $("#q-in").value.trim(); if (location.hash === "#/posts") viewPosts(); else location.hash = "#/posts"; };
     $$("[data-act]").forEach(function (b) {
       b.onclick = function () {
         pop.hidden = true; pop2.hidden = true; pop3.hidden = true; var a = b.dataset.act;
-        if (a === "pass") changePassword(); else if (a === "photo") myPhoto(); else if (a === "photo-view") viewPhoto(); else if (a === "recovery") makeRecovery(); else if (a === "umami") setupUmami(); else if (a === "lang") switchLang(LANG === "ar" ? "en" : "ar");
+        if (a === "pass") changePassword(); else if (a === "account") location.hash = "#/account"; else if (a === "photo-view") viewPhoto(); else if (a === "recovery") makeRecovery(); else if (a === "umami") setupUmami(); else if (a === "lang") switchLang(LANG === "ar" ? "en" : "ar");
         else confirmBox("Log out?", "You will need your username and password to log in again.", "Log out").then(function (ok) { if (ok) logout(); });
       };
     });
@@ -1220,6 +1228,7 @@
 
   /* ---------- my password ---------- */
   function changePassword() {
+    if (!isBoss()) return;
     $("#menu-pop") && ($("#menu-pop").hidden = true);
     modal('<h1>Change my password</h1><p class="muted">Your new password works right away on this device, and on other devices in 1 to 2 minutes.</p>' +
       '<label class="fld"><span>Current password</span><input class="inp ltr" type="password" id="c-0" autocomplete="current-password"></label>' +
@@ -1628,6 +1637,7 @@
     else if (h === "posts") viewPosts();
     else if (h === "settings") viewSettings();
     else if (h === "users") viewUsers();
+    else if (h === "account") viewAccount();
     else viewDash();
   }
   window.addEventListener("hashchange", function () {
