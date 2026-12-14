@@ -748,16 +748,24 @@
       if (slug && !orig) { $("#main").innerHTML = '<div class="card empty">This article doesn’t exist. It may have been deleted.<br><br><a class="btn" href="#/posts">All articles</a></div>'; return; }
       if (orig && !canEdit(orig)) { $("#main").innerHTML = '<div class="card empty">This article is live on the website. Only someone who can publish can change it. Ask the manager.<br><br><a class="btn" href="#/posts">All articles</a></div>'; return; }
       var pub = can("publish");
+      var startL = orig ? orig.lang : (listState.f === "en" ? "en" : "ar");
+      var sib = orig ? findPost(startL === "ar" ? "en" : "ar", orig.d.slug) : null;
+      if (sib && !canEdit(sib)) sib = null;
       var d = orig ? orig.d : { title: "", description: "", date: today(), image: "", image_alt: "", body: "", draft: false };
-      E = { orig: orig, lang: orig ? orig.lang : (listState.f === "en" ? "en" : "ar"), cover: d.image || "", coverBlob: null, slugTouched: !!orig, pending: {} };
+      var v = {};
+      [orig, sib].forEach(function (o) { if (o) v[o.lang] = { orig: o, title: o.d.title || "", desc: o.d.description || "", body: mdToHtml(o.d.body), kw: o.d.keyword || "", seo: o.d.seo_title || "", alt: o.d.image_alt || "" }; });
+      ["ar", "en"].forEach(function (x) { if (!v[x]) v[x] = { orig: null, title: "", desc: "", body: "", kw: "", seo: "", alt: "" }; });
+      E = { orig: orig, v: v, lang: startL, cover: d.image || (sib && sib.d.image) || "", coverBlob: null, slugTouched: !!orig, pending: {} };
       var title = orig ? "Edit article" : "New article";
       $("#main").innerHTML =
         '<div class="h"><div><h1>' + title + '</h1><p>' + (orig ? (orig.d.draft ? "This article is a draft. It is not on the website." : "This article is live on the website.") : "Write your article, add a photo, then tap Publish.") + '</p></div>' +
         '<a class="btn ghost sm" href="#/posts">Back to articles</a></div>' +
         '<div class="ed"><div>' +
         '<div class="card">' +
-        '<label class="fld"><span>Title</span><input class="inp title-inp" id="e-title" maxlength="140" placeholder="Example: How to get your home ready after a hospital stay" value="' + esc(d.title) + '"></label>' +
-        '<label class="fld"><span>Short description <em class="count" id="e-dcount"></em></span><textarea class="inp" id="e-desc" rows="2" placeholder="1 or 2 lines. Shown under the title and in Google results.">' + esc(d.description || "") + '</textarea><small>Best between 120 and 160 characters.</small></label>' +
+        '<div class="seg ltabs" id="e-ltabs" role="tablist"><button type="button" data-l="ar">العربية<i></i></button><button type="button" data-l="en">English<i></i></button></div>' +
+        '<p class="muted ltabs-note">' + tr("Write the article in Arabic and English. Visitors see the version that matches their phone language.", "اكتبوا المقال بالعربية والإنجليزية، ويرى كل زائر النسخة التي تطابق لغة جهازه.") + '</p>' +
+        '<label class="fld"><span>Title</span><input class="inp title-inp" id="e-title" maxlength="140" placeholder="Example: How to get your home ready after a hospital stay" value=""></label>' +
+        '<label class="fld"><span>Short description <em class="count" id="e-dcount"></em></span><textarea class="inp" id="e-desc" rows="2" placeholder="1 or 2 lines. Shown under the title and in Google results."></textarea><small>Best between 120 and 160 characters.</small></label>' +
         '<div class="fld" style="margin:0"><span>Article</span>' +
         '<div class="tb" id="e-tb" role="toolbar" aria-label="Formatting tools">' +
         '<button type="button" data-cmd="h2" title="Big heading">Heading</button><button type="button" data-cmd="h3" title="Small heading">Sub</button><button type="button" data-cmd="p" title="Normal text">Text</button><span class="sep"></span>' +
@@ -772,17 +780,17 @@
         (pub ? "" : '<p class="muted" style="margin:4px 0 0;font-size:13px">Your article is saved as a draft. The manager will check it and publish it.</p>') +
         (orig && can("delete") ? '<button class="btn danger sm" id="e-del">' + ic("trash") + "<span>Delete article</span></button>" : "") + "</div>" +
         '<div class="card seo-card"><h2>' + ic("search") + 'SEO check <span class="score" id="e-score"></span></h2>' +
-        '<label class="fld"><span>Main keyword</span><input class="inp" id="e-kw" maxlength="80" placeholder="' + (E.lang === "en" ? "Example: home nurse in Doha" : "مثال: ممرضة منزلية في الدوحة") + '" value="' + esc(d.keyword || "") + '"><small>The phrase families type in Google. Put it in the title, the description, the first paragraph and one heading.</small></label>' +
+        '<label class="fld"><span>Main keyword</span><input class="inp" id="e-kw" maxlength="80" placeholder="' + (E.lang === "en" ? "Example: home nurse in Doha" : "مثال: ممرضة منزلية في الدوحة") + '" value=""><small>The phrase families type in Google. Put it in the title, the description, the first paragraph and one heading.</small></label>' +
         '<ul class="chk" id="e-chk"></ul></div>' +
         '<div class="card"><h2>' + ic("image") + 'Cover photo</h2><div class="cover" id="e-cover" role="button" tabindex="0"></div>' +
         '<div class="cover-act"><button class="btn sm" id="e-cover-pick">Choose photo</button><button class="btn sm ghost" id="e-cover-rm">Remove</button></div>' +
-        '<label class="fld" style="margin:12px 0 0"><span>Photo description (for Google)</span><input class="inp" id="e-alt" placeholder="Example: A nurse checking a patient’s blood pressure at home" value="' + esc(d.image_alt || "") + '"></label></div>' +
-        '<div class="card"><h2>' + ic("globe") + 'Language and date</h2>' +
-        (orig ? '<p style="margin:0 0 12px">Language: <span class="tag">' + LANGS[E.lang] + "</span></p>" : '<div class="seg" id="e-lang" style="margin-bottom:14px"><button type="button" data-l="ar">Arabic</button><button type="button" data-l="en">English</button></div>') +
+        '<label class="fld" style="margin:12px 0 0"><span>Photo description (for Google)</span><input class="inp" id="e-alt" placeholder="Example: A nurse checking a patient’s blood pressure at home" value=""></label></div>' +
+        '<div class="card"><h2>' + ic("globe") + 'Date and status</h2>' +
+
         '<label class="fld"><span>Publish date</span><input class="inp" type="date" id="e-date" value="' + esc(String(d.date || today()).slice(0, 10)) + '"></label>' +
         '<label class="switch"><span>Draft (hidden from the website)</span><input type="checkbox" id="e-draft"' + (d.draft ? " checked" : "") + "></label>" +
-        '<details class="adv" style="margin-top:14px"' + (d.seo_title ? " open" : "") + '><summary>Google settings (SEO)</summary>' +
-        '<label class="fld" style="margin:10px 0 0"><span>Google title <em class="count" id="e-scount"></em></span><input class="inp" id="e-seo" maxlength="90" placeholder="Leave empty to use the article title" value="' + esc(d.seo_title || "") + '"><small>The blue title in Google results. Best under 60 characters.</small></label>' +
+        '<details class="adv" style="margin-top:14px"><summary>Google settings (SEO)</summary>' +
+        '<label class="fld" style="margin:10px 0 0"><span>Google title <em class="count" id="e-scount"></em></span><input class="inp" id="e-seo" maxlength="90" placeholder="Leave empty to use the article title" value=""><small>The blue title in Google results. Best under 60 characters.</small></label>' +
         '<label class="fld" style="margin:10px 0 0"><span>Article link</span><input class="inp ltr" id="e-slug" dir="ltr" placeholder="how-to-prepare-home" value="' + esc(d.slug || "") + '">' +
         '<small>Small English letters, numbers and dashes only. It is made from the title for you. Use the same link for the Arabic article and its English version. If you change the link of a live article, the old link sends visitors to the new one automatically.</small><small dir="ltr" id="e-url" style="word-break:break-all"></small></label></details>' +
         "</div></aside></div>" +
@@ -790,20 +798,20 @@
         (pub ? '<button class="btn pri" data-save="pub">' + ic("rocket") + "<span>" + (orig && !orig.d.draft ? "Save" : "Publish") + "</span></button>" : "") + "</div>";
 
       var body = $("#e-body");
-      body.innerHTML = mdToHtml(d.body);
       try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (e) {}
-      setLang(E.lang);
+      fillLang();
       drawCover();
       var dirty = function () { S.dirty = true; };
       ["#e-title", "#e-desc", "#e-alt", "#e-date", "#e-draft", "#e-seo", "#e-kw"].forEach(function (s) { $(s).addEventListener("input", dirty); $(s).addEventListener("change", dirty); $(s).addEventListener("input", seoLater); });
       body.addEventListener("input", seoLater);
+      $("#e-title").addEventListener("input", markTabs); body.addEventListener("input", markTabs);
       body.addEventListener("input", dirty);
-      $("#e-title").addEventListener("input", function () { if (!E.slugTouched) $("#e-slug").value = slugify(this.value); showUrl(); });
+      $("#e-title").addEventListener("input", function () { if (!E.slugTouched) $("#e-slug").value = autoSlug(); showUrl(); });
       $("#e-slug").addEventListener("input", function () { E.slugTouched = true; S.dirty = true; showUrl(); });
       var sc = function () { var n = $("#e-seo").value.trim().length; $("#e-scount").textContent = n ? n + " / 60" : ""; $("#e-scount").style.color = n > 60 ? "#C0392B" : ""; };
       $("#e-seo").addEventListener("input", sc); sc();
       $("#e-desc").addEventListener("input", countDesc); countDesc(); showUrl();
-      if ($("#e-lang")) $$("#e-lang button").forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); S.dirty = true; showUrl(); seoCheck(); }; });
+      $$("#e-ltabs button").forEach(function (b) { b.onclick = function () { if (b.dataset.l === E.lang) return; stashLang(); E.lang = b.dataset.l; fillLang(); showUrl(); seoCheck(); }; });
       $("#e-cover").onclick = $("#e-cover-pick").onclick = function () { pickImage(function (f) { shrink(f, 1600).then(function (b) { E.coverBlob = b; E.cover = URL.createObjectURL(b); S.dirty = true; drawCover(); }); }); };
       $("#e-cover").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.click(); } };
       $("#e-cover-rm").onclick = function () { E.cover = ""; E.coverBlob = null; S.dirty = true; drawCover(); };
@@ -814,12 +822,28 @@
       S.dirty = false;
     }).catch(failView);
   }
+  function stashLang() {
+    var r = E.v[E.lang]; r.title = $("#e-title").value; r.desc = $("#e-desc").value; r.body = $("#e-body").innerHTML;
+    r.kw = $("#e-kw").value; r.seo = $("#e-seo").value; r.alt = $("#e-alt").value;
+  }
+  function fillLang() {
+    var r = E.v[E.lang]; $("#e-title").value = r.title; $("#e-desc").value = r.desc; $("#e-body").innerHTML = r.body;
+    $("#e-kw").value = r.kw; $("#e-seo").value = r.seo; $("#e-alt").value = r.alt;
+    $("#e-kw").placeholder = E.lang === "en" ? "Example: home nurse in Doha" : "مثال: ممرضة منزلية في الدوحة";
+    setLang(E.lang); countDesc(); if ($("#e-scount")) $("#e-seo").dispatchEvent(new Event("input"));
+    markTabs();
+  }
+  function hasText(r) { return !!(r.title.trim() || String(r.body).replace(/<[^>]+>/g, "").trim()); }
+  function markTabs() {
+    if (E.v) { var cur = E.v[E.lang]; cur.title = $("#e-title").value; }
+    $$("#e-ltabs button").forEach(function (b) { var r = E.v[b.dataset.l]; b.classList.toggle("on", b.dataset.l === E.lang); b.classList.toggle("has", b.dataset.l === E.lang ? !!$("#e-title").value.trim() || !!$("#e-body").textContent.trim() : hasText(r)); });
+  }
+  function autoSlug() { var en = E.lang === "en" ? $("#e-title").value : E.v.en.title; return slugify(en) || slugify(E.lang === "ar" ? $("#e-title").value : E.v.ar.title); }
   function setLang(L) {
     E.lang = L; var b = $("#e-body"); b.dir = L === "en" ? "ltr" : "rtl"; $("#e-title").dir = $("#e-desc").dir = b.dir;
-    if ($("#e-lang")) $$("#e-lang button").forEach(function (x) { x.classList.toggle("on", x.dataset.l === L); });
   }
   function countDesc() { var n = $("#e-desc").value.trim().length, c = $("#e-dcount"); c.textContent = n + tr(" characters", " حرف"); c.className = "count" + (n > 170 ? " over" : ""); }
-  function showUrl() { var s = $("#e-slug").value.trim() || slugify($("#e-title").value); $("#e-url").textContent = s ? SITE + (E.lang === "en" ? "en/" : "") + "blog/" + s + ".html" : ""; }
+  function showUrl() { var s = $("#e-slug").value.trim() || autoSlug(); $("#e-url").textContent = s ? SITE + (E.lang === "en" ? "en/" : "") + "blog/" + s + ".html" : ""; }
   function drawCover() {
     var c = $("#e-cover");
     c.innerHTML = E.cover ? '<img src="' + esc(E.cover.indexOf("blob:") === 0 ? E.cover : siteUrl(E.cover)) + '" alt="">' : ic("image") + "<b>Tap to choose a photo</b><small>From your phone or computer. We make it smaller for you.</small>";
@@ -953,23 +977,39 @@
     items.sort(function (a, b) { var o = { bad: 0, warn: 1, ok: 2 }; return o[a.l] - o[b.l]; });
     box.innerHTML = items.map(function (i) { return '<li class="' + i.l + '"><i></i><span>' + esc(i.t) + "</span></li>"; }).join("");
   }
+  function ruleHits(r, L) {
+    var div = document.createElement("div"); div.innerHTML = r.body;
+    var all = [r.title, r.seo, r.desc, div.textContent, r.alt].join("\n"), n = 0;
+    RULES.forEach(function (x) { if (x.re.test(all)) n++; });
+    if (L === "ar" && DIALECT.test(all.replace(/\n/g, " "))) n++;
+    return n;
+  }
   function save(asDraft, forced) {
     if (!can("publish")) asDraft = true;
-    var title = $("#e-title").value.trim(), desc = $("#e-desc").value.replace(/\s+/g, " ").trim(), body = $("#e-body");
-    var slug = slugify($("#e-slug").value.trim()) || slugify(title);
-    if (!title) { toast("Please add a title first.", true); $("#e-title").focus(); return; }
-    if (!asDraft && !body.textContent.trim() && !$("img", body)) { toast("The article is empty. Write something, or save it as a draft.", true); body.focus(); return; }
-    if (!asDraft && !desc) { toast("Please add a short description (it shows in Google).", true); $("#e-desc").focus(); return; }
+    stashLang();
+    var tidy = function (t) { return String(t || "").replace(/\s+/g, " ").trim(); };
+    var langs = ["ar", "en"].filter(function (L) { return hasText(E.v[L]); });
+    if (!langs.length) { toast("Please add a title first.", true); $("#e-title").focus(); return; }
+    for (var i = 0; i < langs.length; i++) {
+      var L0 = langs[i], r0 = E.v[L0], nm = L0 === "ar" ? tr("Arabic", "العربية") : "English";
+      var bodyEmpty = !String(r0.body).replace(/<[^>]+>/g, "").trim() && !/<img/i.test(r0.body);
+      var bad = !tidy(r0.title) ? tr("Please add a title", "أضيفوا العنوان") : (!asDraft && bodyEmpty) ? tr("The article is empty", "المقال فارغ") : (!asDraft && !tidy(r0.desc)) ? tr("Please add a short description", "أضيفوا وصفًا قصيرًا") : "";
+      if (bad) {
+        if (E.lang !== L0) { E.lang = L0; fillLang(); seoCheck(); }
+        toast(bad + " (" + nm + ").", true); return;
+      }
+    }
     seoCheck();
-    if (!asDraft && !forced && E.seo && E.seo.bad) {
-      modal('<h1>' + tr("Check the article first", "راجعوا المقال أولًا") + '</h1><p>' + tr("The SEO check found " + E.seo.bad + " problem(s) in red. These break the website rules or hurt Google ranking.", "وجد فحص السيو " + E.seo.bad + " مشكلة باللون الأحمر، وهي تخالف قواعد الموقع أو تضعف الترتيب في جوجل.") + '</p>' +
+    var hits = langs.reduce(function (n, L) { return n + ruleHits(E.v[L], L); }, 0);
+    if (!asDraft && !forced && hits) {
+      modal('<h1>' + tr("Check the article first", "راجعوا المقال أولًا") + '</h1><p>' + tr("The SEO check found " + hits + " problem(s) in red. These break the website rules or hurt Google ranking.", "وجد فحص السيو " + hits + " مشكلة باللون الأحمر، وهي تخالف قواعد الموقع أو تضعف الترتيب في جوجل.") + '</p>' +
         '<div class="row"><button class="btn pri" id="s-fix">' + tr("Fix it", "سأصلحها") + '</button><button class="btn ghost" id="s-go">' + tr("Publish anyway", "انشر على أي حال") + '</button></div>',
         function (box, close) { $("#s-fix", box).onclick = function () { close(); var c = $(".seo-card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); }; $("#s-go", box).onclick = function () { close(); save(false, true); }; });
       return;
     }
-    var L = E.lang, orig = E.orig;
-    if (!slug) slug = "post-" + Date.now().toString(36);
-    var taken = function (s) { return (S.posts || []).some(function (p) { return p.lang === L && p.d.slug === s && p !== orig; }); };
+    var slug = slugify($("#e-slug").value.trim()) || autoSlug() || "post-" + Date.now().toString(36);
+    var mine = langs.map(function (L) { return E.v[L].orig; });
+    var taken = function (x) { return (S.posts || []).some(function (p) { return langs.indexOf(p.lang) >= 0 && p.d.slug === x && mine.indexOf(p) < 0; }); };
     if (taken(slug)) { var n = 2; while (taken(slug + "-" + n)) n++; slug = slug + "-" + n; }
     $("#e-slug").value = slug;
     var btns = $$("[data-save]"); btns.forEach(function (b) { b.disabled = true; });
@@ -977,36 +1017,43 @@
     var image = E.cover && E.cover.indexOf("blob:") !== 0 ? E.cover : "";
     var steps = Promise.resolve();
     if (E.coverBlob) steps = steps.then(function () { toast("Uploading the cover photo...", false, 0); return uploadImage(E.coverBlob, slug).then(function (p) { image = p; E.cover = p; E.coverBlob = null; }); });
-    $$("img[data-pid]", body).forEach(function (img) {
+    var boxes = {};
+    langs.forEach(function (L) {
+      var box = document.createElement("div"); box.innerHTML = E.v[L].body; boxes[L] = box;
+      $$("img[data-pid]", box).forEach(function (img) {
+        steps = steps.then(function () {
+          var blob = E.pending[img.dataset.pid]; if (!blob) { img.remove(); return; }
+          toast("Uploading photos...", false, 0);
+          return uploadImage(blob, slug).then(function (p) { img.setAttribute("data-src", p); img.removeAttribute("data-pid"); img.classList.remove("pending"); });
+        });
+      });
+    });
+    var date = $("#e-date").value || today(), saved = [];
+    langs.forEach(function (L) {
       steps = steps.then(function () {
-        var blob = E.pending[img.dataset.pid]; if (!blob) { img.remove(); return; }
-        toast("Uploading photos...", false, 0);
-        return uploadImage(blob, slug).then(function (p) { img.setAttribute("data-src", p); img.removeAttribute("data-pid"); img.classList.remove("pending"); delete E.pending[img.dataset.pid]; });
+        var r = E.v[L], orig = r.orig, d = {};
+        if (orig) Object.keys(orig.d).forEach(function (k) { d[k] = orig.d[k]; });
+        d.title = tidy(r.title); d.slug = slug; d.date = date; d.description = tidy(r.desc);
+        d.image = image; d.image_alt = r.alt.trim(); d.body = htmlToMd(boxes[L]); d.draft = !!asDraft;
+        d.seo_title = r.seo.trim(); if (!d.seo_title) delete d.seo_title;
+        d.keyword = r.kw.trim(); if (!d.keyword) delete d.keyword;
+        if (orig && !orig.d.draft && !asDraft) d.updated = today(); else delete d.updated;
+        if (!d.image) delete d.image; if (!d.image_alt) delete d.image_alt;
+        var path = "content/blog/" + L + "/" + slug + ".json", json = JSON.stringify(d, null, 2) + "\n";
+        var same = orig && orig.path === path;
+        return putFile(path, textB64(json), (orig ? "Edit article: " : "New article: ") + slug + " (" + L + ")", same ? orig.sha : undefined).then(function (sha) {
+          var rec = { lang: L, path: path, sha: sha, d: d };
+          var after = orig && !same ? delFile(orig.path, orig.sha, "Move article: " + orig.d.slug + " -> " + slug) : Promise.resolve();
+          if (orig && !same && !orig.d.draft) after = after.then(function () { return addRedirect(L, orig.d.slug, slug); });
+          return after.then(function () { S.posts = sortPosts((S.posts || []).filter(function (p) { return p !== orig; }).concat([rec])); r.orig = rec; saved.push(L); });
+        });
       });
     });
     steps.then(function () {
-      var d = {};
-      if (orig) Object.keys(orig.d).forEach(function (k) { d[k] = orig.d[k]; });
-      d.title = title; d.slug = slug; d.date = $("#e-date").value || today(); d.description = desc;
-      d.image = image; d.image_alt = $("#e-alt").value.trim(); d.body = htmlToMd(body); d.draft = !!asDraft;
-      d.seo_title = $("#e-seo").value.trim(); if (!d.seo_title) delete d.seo_title;
-      d.keyword = $("#e-kw").value.trim(); if (!d.keyword) delete d.keyword;
-      if (orig && !orig.d.draft && !asDraft) d.updated = today(); else delete d.updated;
-      if (!d.image) delete d.image; if (!d.image_alt) delete d.image_alt;
-      var path = "content/blog/" + L + "/" + slug + ".json", json = JSON.stringify(d, null, 2) + "\n";
-      var same = orig && orig.path === path;
-      var msg = (orig ? "Edit article: " : "New article: ") + slug;
-      return putFile(path, textB64(json), msg, same ? orig.sha : undefined).then(function (sha) {
-        var rec = { lang: L, path: path, sha: sha, d: d };
-        var after = orig && !same ? delFile(orig.path, orig.sha, "Move article: " + orig.d.slug + " -> " + slug) : Promise.resolve();
-        if (orig && !same && !orig.d.draft) after = after.then(function () { return addRedirect(L, orig.d.slug, slug); });
-        return after.then(function () {
-          S.posts = sortPosts((S.posts || []).filter(function (p) { return p !== orig; }).concat([rec]));
-          S.dirty = false;
-          toast(asDraft ? "Saved as draft ✓ (not on the website)" : "Saved ✓ It will be on the website in about 1 minute.", false, 4500);
-          location.hash = "#/posts";
-        });
-      });
+      S.dirty = false;
+      var one = langs.length < 2 ? tr(" Tip: add the " + (langs[0] === "ar" ? "English" : "Arabic") + " version too.", " نصيحة: أضيفوا النسخة " + (langs[0] === "ar" ? "الإنجليزية" : "العربية") + " أيضًا.") : "";
+      toast((asDraft ? "Saved as draft ✓ (not on the website)" : "Saved ✓ It will be on the website in about 1 minute.") + one, false, 5500);
+      location.hash = "#/posts";
     }).catch(function (e) {
       btns.forEach(function (b) { b.disabled = false; });
       toast(e && e.status === 422 ? "Another article already uses this link. Change the article link and try again." : e && e.status === 409 ? "This article was changed somewhere else. Open it again and retry." : "Couldn’t save. Check your internet and try again.", true, 6000);
