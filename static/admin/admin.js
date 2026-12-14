@@ -444,7 +444,7 @@
       var u = umamiOn();
       var stat = function (cls, icon, k, id, tag) { return '<div class="card stat ' + cls + '"><div class="k">' + ic(icon) + "<span>" + k + '</span><span class="pt">' + tag + '</span></div><div class="v" id="' + id + '">' + (u ? "…" : "—") + '</div><div class="s" id="' + id + '-s">' + (u ? "" : "Not connected yet") + "</div></div>"; };
       var waiting = function (id) { return '<div id="' + id + '">' + (u ? loadingHtml("") : '<p class="muted" style="margin:0">Connect the visitor counter to see this.</p>') + "</div>"; };
-      var tiles = posts.slice(0, 8).map(function (p) {
+      var tiles = posts.slice(0, 2).map(function (p) {
         return '<a class="tile" href="' + (canEdit(p) ? "#/edit/" + p.lang + "/" + encodeURIComponent(p.d.slug) + '"' : esc(postUrl(p)) + '" target="_blank" rel="noopener"') + '><img src="' + esc(siteUrl(p.d.image || "/assets/img/vitals.webp")) + '" alt="" loading="lazy">' +
           '<b translate="no" dir="' + (p.lang === "en" ? "ltr" : "rtl") + '">' + esc(p.d.title) + '</b><small>' + (p.d.draft ? '<span class="tag draft">Draft</span>' : '<span class="tag live">Live</span>') + esc(fmtDate(p.d.date)) + "</small></a>";
       }).join("");
