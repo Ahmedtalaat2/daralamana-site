@@ -1629,3 +1629,6 @@ html body #quick.qk-full h2{font-size:clamp(1.25rem,2vw,1.5rem)!important;margin
 .svc-chip:hover{background:var(--p100);border-color:#C9B8F2}
 .svc-chip:focus-visible{outline:3px solid #8B6FD6;outline-offset:2px}
 .svc-chip .ic{width:20px;height:20px}
+
+/* final review 2026-12-14: on phones the floating call/WhatsApp buttons covered the step form "Next" button */
+@media (max-width:640px){body.page-request .dock{display:none!important}}
