@@ -170,7 +170,7 @@ def head(L, key, title, desc, schema):
     other = T[L]["other"]
     langs = [x for x in ("ar", "en") if has_lang(x, key)]
     alt = ""
-    if len(langs) == 2:
+    if len(langs) == 2 and key != "404":
         alt = "".join(f'<link rel="alternate" hreflang="{x}" href="{url_of(x, key)}">' for x in langs)
         alt += f'<link rel="alternate" hreflang="x-default" href="{url_of("ar", key)}">'
     og_img = PAGE_OG.get("image") or f'{C["base_url"]}/assets/img/og-{L}.jpg'
