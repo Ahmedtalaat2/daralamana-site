@@ -1632,3 +1632,12 @@ html body #quick.qk-full h2{font-size:clamp(1.25rem,2vw,1.5rem)!important;margin
 
 /* final review 2026-12-14: on phones the floating call/WhatsApp buttons covered the step form "Next" button */
 @media (max-width:640px){body.page-request .dock{display:none!important}}
+/* article table of contents (auto, 3+ headings) */
+.toc{margin:0 0 28px;padding:18px 22px;border:1px solid var(--line);border-radius:16px;background:var(--p50)}
+.toc b{display:block;color:var(--ink);font-size:1rem;margin-bottom:8px}
+.toc ol,.article .prose .toc ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.toc li,.article .prose .toc li{margin:0;padding-inline-start:14px;position:relative}
+.toc li:before{content:"";position:absolute;inset-inline-start:0;top:.7em;width:6px;height:6px;border-radius:50%;background:var(--p300)}
+.toc a{color:var(--p600);text-decoration:none;font-size:.95rem}
+.toc a:hover{text-decoration:underline}
+.prose h2[id],.prose h3[id]{scroll-margin-top:96px}

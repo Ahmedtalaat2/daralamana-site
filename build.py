@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """يبني موقع دار الأمانة كملفات HTML ثابتة (عربي في الجذر، إنجليزي في /en/)."""
+import html as html_mod
 import urllib.parse
 import json, os, re, shutil, sys, glob, datetime
 from html import escape as e
@@ -644,17 +645,41 @@ def p_blog(L):
               "blogPost": [{"@type": "BlogPosting", "headline": d["title"], "url": url_of(L, "blog/" + d["slug"]), "datePublished": d["date"]} for d in posts]}
     return page(L, "blog", f'{b["title"]} | {t["brand"]}', b["text"], body, [schema])
 
+TOC_T = {"ar": "محتويات المقال", "en": "In this article"}
+
+def post_body(L, me, text):
+    """Article HTML + a table of contents (3+ headings) + question headings with their answers (for FAQ schema)."""
+    html = md(text).replace(' src="/', ' src="' + rel(me, "")).replace(' href="/', ' href="' + rel(me, ""))
+    heads, n = [], [0]
+    def anchor(m):
+        n[0] += 1; hid = f"s{n[0]}"
+        if m.group(1) == "2": heads.append((hid, re.sub(r"<[^>]+>", "", m.group(2))))
+        return f'<h{m.group(1)} id="{hid}">{m.group(2)}</h{m.group(1)}>'
+    html = re.sub(r"<h([23])>(.*?)</h\1>", anchor, html)
+    toc = ""
+    if len(heads) >= 3:
+        toc = f'<nav class="toc" aria-label="{TOC_T[L]}"><b>{TOC_T[L]}</b><ol>' + "".join(f'<li><a href="#{i}">{h}</a></li>' for i, h in heads) + "</ol></nav>"
+    faqs = []
+    for m in re.finditer(r"<h[23][^>]*>(.*?)</h[23]>\s*((?:<(?:p|ul|ol)>.*?</(?:p|ul|ol)>\s*)+)", html, re.S):
+        q = html_mod.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip()
+        q = re.sub(r"^[\d٠-٩]+[.)]\s*", "", q)
+        if q.endswith(("?", "؟")):
+            a = html_mod.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m.group(2)))).strip()
+            if a: faqs.append((q, a[:600]))
+    return html, toc, faqs
+
 def p_post(L, d):
     t = T[L]; b = BT[L]; key = "blog/" + d["slug"]; me = page_path(L, key)
     img = post_img(d); abs_img = C["base_url"] + img if img.startswith("/") else img
     others = [x for x in POSTS[L].values() if x["slug"] != d["slug"]][:3]
+    prose, toc, faqs = post_body(L, me, d.get("body", ""))
     bc = f'<nav class="crumbs" aria-label="breadcrumb"><a href="{rel(me, page_path(L, "index"))}">{t["nav"][0][1]}</a><span>/</span><a href="{rel(me, page_path(L, "blog"))}">{b["title"]}</a></nav>'
     body = f'''<section class="phero grid-bg"><div class="wrap narrow">{bc}<h1>{e(d["title"])}</h1><p>{e(d.get("description", ""))}</p>
  <p class="pmeta"><time datetime="{d["date"]}">{fmt_date(L, d["date"])}</time></p></div></section>
 <section class="sec"><div class="wrap narrow">
  <article class="article card">
   <img class="acover" src="{post_src(me, img)}" alt="{e(d.get("image_alt") or d["title"])}" width="900" height="560">
-  <div class="prose">{md(d.get("body", "")).replace(' src="/', ' src="' + rel(me, "")).replace(' href="/', ' href="' + rel(me, ""))}</div>
+  <div class="prose">{toc}{prose}</div>
   <p class="anote">{b["note"]}</p>
   {cta_buttons(L, me)}
  </article>
@@ -673,9 +698,15 @@ def p_post(L, d):
     schema = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": d["title"], "description": d.get("description", ""),
               "image": abs_img, "datePublished": d["date"], "dateModified": d.get("updated") or d["date"], "inLanguage": L,
               "mainEntityOfPage": url_of(L, key), "author": {"@type": "Organization", "name": t["brand_full"], "url": url_of(L, "index")},
-              "publisher": {"@id": C["base_url"] + "/#org"}}
+              "publisher": {"@id": C["base_url"] + "/#org"}, "articleSection": b["title"],
+              "wordCount": len(re.sub(r"[#>*\[\]()!-]", " ", d.get("body", "")).split())}
+    if d.get("keyword"): schema["keywords"] = d["keyword"]
+    schemas = [schema]
+    if len(faqs) >= 2:
+        schemas.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faqs]})
     PAGE_OG.clear(); PAGE_OG.update({"image": abs_img, "type": "article"})
-    html = page(L, key, d.get("seo_title") or f'{d["title"]} | {t["brand"]}', d.get("description") or d["title"], body, [schema])
+    html = page(L, key, d.get("seo_title") or f'{d["title"]} | {t["brand"]}', d.get("description") or d["title"], body, schemas)
     PAGE_OG.clear()
     return html
 

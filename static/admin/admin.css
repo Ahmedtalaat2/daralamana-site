@@ -501,3 +501,16 @@ html[dir="rtl"] .side { left: auto; right: 0; }
 html[dir="rtl"] .colm { margin-left: 0; margin-right: 272px; }
 @media (max-width: 1100px) { html[dir="rtl"] .colm { margin-right: 236px; } }
 @media (max-width: 860px) { html[dir="rtl"] .colm { margin-right: 0; } }
+
+/* SEO check card in the article editor */
+.seo-card h2 { display: flex; align-items: center; gap: 8px; }
+.seo-card .score { margin-inline-start: auto; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--soft2); color: var(--muted); }
+.seo-card .score.ok { background: var(--teal-l); color: var(--teal); }
+.seo-card .score.warn { background: var(--amber-bg); color: var(--amber); }
+.seo-card .score.bad { background: var(--red-bg); color: var(--red); }
+.chk { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 13px; line-height: 1.5; }
+.chk li { display: flex; gap: 8px; align-items: flex-start; }
+.chk li i { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--teal); }
+.chk li.warn i { background: var(--amber); }
+.chk li.bad i { background: var(--red); }
+.chk li.bad span { color: var(--red); font-weight: 600; }

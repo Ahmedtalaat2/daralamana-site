@@ -771,6 +771,9 @@
         ('<button class="btn' + (pub ? "" : " pri") + '" data-save="draft">Save as draft</button>') +
         (pub ? "" : '<p class="muted" style="margin:4px 0 0;font-size:13px">Your article is saved as a draft. The manager will check it and publish it.</p>') +
         (orig && can("delete") ? '<button class="btn danger sm" id="e-del">' + ic("trash") + "<span>Delete article</span></button>" : "") + "</div>" +
+        '<div class="card seo-card"><h2>' + ic("search") + 'SEO check <span class="score" id="e-score"></span></h2>' +
+        '<label class="fld"><span>Main keyword</span><input class="inp" id="e-kw" maxlength="80" placeholder="' + (E.lang === "en" ? "Example: home nurse in Doha" : "مثال: ممرضة منزلية في الدوحة") + '" value="' + esc(d.keyword || "") + '"><small>The phrase families type in Google. Put it in the title, the description, the first paragraph and one heading.</small></label>' +
+        '<ul class="chk" id="e-chk"></ul></div>' +
         '<div class="card"><h2>' + ic("image") + 'Cover photo</h2><div class="cover" id="e-cover" role="button" tabindex="0"></div>' +
         '<div class="cover-act"><button class="btn sm" id="e-cover-pick">Choose photo</button><button class="btn sm ghost" id="e-cover-rm">Remove</button></div>' +
         '<label class="fld" style="margin:12px 0 0"><span>Photo description (for Google)</span><input class="inp" id="e-alt" placeholder="Example: A nurse checking a patient’s blood pressure at home" value="' + esc(d.image_alt || "") + '"></label></div>' +
@@ -792,20 +795,22 @@
       setLang(E.lang);
       drawCover();
       var dirty = function () { S.dirty = true; };
-      ["#e-title", "#e-desc", "#e-alt", "#e-date", "#e-draft", "#e-seo"].forEach(function (s) { $(s).addEventListener("input", dirty); $(s).addEventListener("change", dirty); });
+      ["#e-title", "#e-desc", "#e-alt", "#e-date", "#e-draft", "#e-seo", "#e-kw"].forEach(function (s) { $(s).addEventListener("input", dirty); $(s).addEventListener("change", dirty); $(s).addEventListener("input", seoLater); });
+      body.addEventListener("input", seoLater);
       body.addEventListener("input", dirty);
       $("#e-title").addEventListener("input", function () { if (!E.slugTouched) $("#e-slug").value = slugify(this.value); showUrl(); });
       $("#e-slug").addEventListener("input", function () { E.slugTouched = true; S.dirty = true; showUrl(); });
       var sc = function () { var n = $("#e-seo").value.trim().length; $("#e-scount").textContent = n ? n + " / 60" : ""; $("#e-scount").style.color = n > 60 ? "#C0392B" : ""; };
       $("#e-seo").addEventListener("input", sc); sc();
       $("#e-desc").addEventListener("input", countDesc); countDesc(); showUrl();
-      if ($("#e-lang")) $$("#e-lang button").forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); S.dirty = true; showUrl(); }; });
+      if ($("#e-lang")) $$("#e-lang button").forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); S.dirty = true; showUrl(); seoCheck(); }; });
       $("#e-cover").onclick = $("#e-cover-pick").onclick = function () { pickImage(function (f) { shrink(f, 1600).then(function (b) { E.coverBlob = b; E.cover = URL.createObjectURL(b); S.dirty = true; drawCover(); }); }); };
       $("#e-cover").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.click(); } };
       $("#e-cover-rm").onclick = function () { E.cover = ""; E.coverBlob = null; S.dirty = true; drawCover(); };
       $$("[data-save]").forEach(function (b) { b.onclick = function () { save(b.dataset.save === "draft"); }; });
       if ($("#e-del")) $("#e-del").onclick = function () { deletePost(orig); };
       setupToolbar(body);
+      seoCheck();
       S.dirty = false;
     }).catch(failView);
   }
@@ -819,6 +824,7 @@
     var c = $("#e-cover");
     c.innerHTML = E.cover ? '<img src="' + esc(E.cover.indexOf("blob:") === 0 ? E.cover : siteUrl(E.cover)) + '" alt="">' : ic("image") + "<b>Tap to choose a photo</b><small>From your phone or computer. We make it smaller for you.</small>";
     $("#e-cover-rm").hidden = !E.cover;
+    if ($("#e-chk")) seoLater();
   }
   function setupToolbar(body) {
     var saved = null;
@@ -893,13 +899,74 @@
       });
     });
   }
-  function save(asDraft) {
+  /* ---------- SEO + content rules check (live, in the editor) ---------- */
+  // Words the website must never use (Ahmed's rules): prices, licence, live-in, medical reports, guarantees/outcomes, dialect, old name.
+  var RULES = [
+    { re: /(ريال|ر\.ق|\bQAR\b|\bQR\s?\d|\d+\s?(?:riyal|ريال))/i, en: "No prices. Prices are given by phone only.", ar: "لا أسعار في المقال، الأسعار بالهاتف فقط." },
+    { re: /(وزارة الصحة|ترخيص|مرخّص|مرخص|MoPH|licen[cs])/i, en: "Do not mention the licence or the Ministry.", ar: "لا نذكر الترخيص أو الوزارة." },
+    { re: /(مقيمة|مقيم|live-?in)/i, en: "No live-in nurse. Use 12h / 8h shifts or a quick visit.", ar: "لا ممرضة مقيمة: مناوبة ١٢ أو ٨ ساعات أو زيارة سريعة." },
+    { re: /(تقرير حالة|تقارير حالة|تقرير طبي|تقارير طبية|medical report|patient report|status report)/i, en: "Say “daily follow-up”, not a report.", ar: "نقول «متابعة يومية» وليس تقرير." },
+    { re: /(نضمن|ضمان|مضمون|الشفاء|شفاء|يعالج|علاج نهائي|guarantee|\bcure|heal(?:s|ed|ing)?\b|best in qatar|الأفضل في قطر|الأول في قطر|رقم\s?1|#1|100\s?%)/i, en: "No promises or medical results (cure, guarantee, best, 100%).", ar: "لا وعود ولا نتائج علاج (شفاء، ضمان، الأفضل، ١٠٠٪)." },
+    { re: /(المهد|almhd)/i, en: "Wrong company name. Use Dar Alamana.", ar: "اسم الشركة خطأ، اكتبوا دار الأمانة." }
+  ];
+  var DIALECT = /(^|[\s،.؟!])(وش|ايش|إيش|تبي|تبون|تبغى|تبغون|لين|مو|هالـ?\S*|إحنا|احنا|ليش|زين|عشان|علشان|ابغى|أبغى|يبي)(?=[\s،.؟!]|$)/;
+  var seoT = null;
+  function seoLater() { clearTimeout(seoT); seoT = setTimeout(seoCheck, 350); }
+  function norm(t) { return String(t || "").toLowerCase().replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[^\w\u0600-\u06FF]+/g, " ").replace(/(^| )(?:وال|بال|لل|ال)(?=\S{2})/g, "$1").replace(/\s+/g, " ").trim(); }
+  function seoCheck() {
+    var box = $("#e-chk"); if (!box) return;
+    var L = E.lang, body = $("#e-body"), title = $("#e-title").value.trim(), seo = $("#e-seo").value.trim(), desc = $("#e-desc").value.trim();
+    var kw = norm($("#e-kw").value), text = body.innerText || "", words = text.split(/\s+/).filter(Boolean).length;
+    var heads = $$("h2,h3", body).map(function (h) { return h.textContent; }), h2 = $$("h2", body).length;
+    var first = ($$("p", body).filter(function (p) { return p.textContent.trim(); })[0] || {}).textContent || text.slice(0, 300);
+    var links = $$("a", body).map(function (a) { return a.getAttribute("href") || ""; });
+    var internal = links.some(function (h) { return /(^\/|daralamana|ahmedtalaat2\.github\.io)/.test(h) && /(services|request|contact)/.test(h); });
+    var longP = $$("p,li", body).some(function (p) { return p.textContent.split(/\s+/).length > 90; });
+    var all = [title, seo, desc, text, $("#e-alt").value].join("\n");
+    var has = function (t) { return kw && norm(t).indexOf(kw) >= 0; };
+    var gTitle = seo || title, tl = gTitle.length;
+    var items = [];
+    function add(level, en, ar) { items.push({ l: level, t: tr(en, ar) }); }
+    // content rules first (red)
+    RULES.forEach(function (r) { var m = all.match(r.re); if (m) add("bad", r.en + " (“" + m[0] + "”)", r.ar + " («" + m[0] + "»)"); });
+    if (L === "ar") { var dm = all.replace(/\n/g, " ").match(DIALECT); if (dm) add("bad", "Dialect word: “" + dm[2] + "”. Use refined Arabic.", "كلمة عامية: «" + dm[2] + "». استخدموا عربية راقية."); }
+    // SEO
+    if (!kw) add("warn", "Add the main keyword above.", "أضيفوا الكلمة المفتاحية بالأعلى.");
+    else {
+      has(gTitle) ? add("ok", "Keyword is in the title.", "الكلمة المفتاحية في العنوان.") : add("warn", "Put the keyword in the title.", "ضعوا الكلمة المفتاحية في العنوان.");
+      has(desc) ? add("ok", "Keyword is in the description.", "الكلمة المفتاحية في الوصف.") : add("warn", "Put the keyword in the description.", "ضعوا الكلمة المفتاحية في الوصف.");
+      has(first) ? add("ok", "Keyword is in the first paragraph.", "الكلمة المفتاحية في أول فقرة.") : add("warn", "Use the keyword in the first paragraph.", "استخدموا الكلمة المفتاحية في أول فقرة.");
+      heads.some(has) ? add("ok", "Keyword is in a heading.", "الكلمة المفتاحية في عنوان فرعي.") : add("warn", "Use the keyword in one heading.", "استخدموا الكلمة المفتاحية في عنوان فرعي واحد.");
+    }
+    tl >= 25 && tl <= 60 ? add("ok", "Google title length is good (" + tl + ").", "طول عنوان جوجل مناسب (" + tl + ").") : add("warn", "Google title should be 25 to 60 characters (now " + tl + "). Use the Google title box below.", "عنوان جوجل الأفضل بين ٢٥ و٦٠ حرفًا (الآن " + tl + "). استخدموا خانة عنوان جوجل بالأسفل.");
+    desc.length >= 110 && desc.length <= 165 ? add("ok", "Description length is good.", "طول الوصف مناسب.") : add("warn", "Description should be 120 to 160 characters (now " + desc.length + ").", "الوصف الأفضل بين ١٢٠ و١٦٠ حرفًا (الآن " + desc.length + ").");
+    words >= 600 ? add("ok", "Length is good (" + words + " words).", "طول المقال جيد (" + words + " كلمة).") : add("warn", "Write at least 600 words (now " + words + ").", "اكتبوا ٦٠٠ كلمة على الأقل (الآن " + words + ").");
+    h2 >= 2 ? add("ok", "Has " + h2 + " headings.", "فيه " + h2 + " عناوين فرعية.") : add("warn", "Add at least 2 headings (Heading button).", "أضيفوا عنوانين فرعيين على الأقل (زر العنوان).");
+    E.cover ? ($("#e-alt").value.trim() ? add("ok", "Cover photo and its description are set.", "صورة الغلاف ووصفها موجودان.") : add("warn", "Write the photo description (for Google).", "اكتبوا وصف الصورة (لجوجل).")) : add("warn", "Add a cover photo (a new one, not used before).", "أضيفوا صورة غلاف جديدة لم تُستخدم من قبل.");
+    internal ? add("ok", "Links to a service or the request page.", "فيه رابط لخدمة أو لصفحة الطلب.") : add("warn", "Add a link to a service page or the request page.", "أضيفوا رابطًا لصفحة خدمة أو لصفحة الطلب.");
+    /(قطر|الدوحة|الريان|الوكرة|لوسيل|qatar|doha|lusail|al wakrah|al rayyan)/i.test(all) ? add("ok", "Mentions Qatar / Doha.", "يذكر قطر أو الدوحة.") : add("warn", "Mention Doha or Qatar at least once.", "اذكروا الدوحة أو قطر مرة على الأقل.");
+    if (longP) add("warn", "Some paragraphs are long. Keep each under 90 words.", "بعض الفقرات طويلة، اجعلوا كل فقرة أقل من ٩٠ كلمة.");
+    var ok = items.filter(function (i) { return i.l === "ok"; }).length, bad = items.filter(function (i) { return i.l === "bad"; }).length;
+    var score = Math.round(100 * ok / items.length);
+    E.seo = { bad: bad, score: score };
+    var sc = $("#e-score"); sc.textContent = score + "%"; sc.className = "score " + (bad ? "bad" : score >= 80 ? "ok" : "warn");
+    items.sort(function (a, b) { var o = { bad: 0, warn: 1, ok: 2 }; return o[a.l] - o[b.l]; });
+    box.innerHTML = items.map(function (i) { return '<li class="' + i.l + '"><i></i><span>' + esc(i.t) + "</span></li>"; }).join("");
+  }
+  function save(asDraft, forced) {
     if (!can("publish")) asDraft = true;
     var title = $("#e-title").value.trim(), desc = $("#e-desc").value.replace(/\s+/g, " ").trim(), body = $("#e-body");
     var slug = slugify($("#e-slug").value.trim()) || slugify(title);
     if (!title) { toast("Please add a title first.", true); $("#e-title").focus(); return; }
     if (!asDraft && !body.textContent.trim() && !$("img", body)) { toast("The article is empty. Write something, or save it as a draft.", true); body.focus(); return; }
     if (!asDraft && !desc) { toast("Please add a short description (it shows in Google).", true); $("#e-desc").focus(); return; }
+    seoCheck();
+    if (!asDraft && !forced && E.seo && E.seo.bad) {
+      modal('<h1>' + tr("Check the article first", "راجعوا المقال أولًا") + '</h1><p>' + tr("The SEO check found " + E.seo.bad + " problem(s) in red. These break the website rules or hurt Google ranking.", "وجد فحص السيو " + E.seo.bad + " مشكلة باللون الأحمر، وهي تخالف قواعد الموقع أو تضعف الترتيب في جوجل.") + '</p>' +
+        '<div class="row"><button class="btn pri" id="s-fix">' + tr("Fix it", "سأصلحها") + '</button><button class="btn ghost" id="s-go">' + tr("Publish anyway", "انشر على أي حال") + '</button></div>',
+        function (box, close) { $("#s-fix", box).onclick = function () { close(); var c = $(".seo-card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); }; $("#s-go", box).onclick = function () { close(); save(false, true); }; });
+      return;
+    }
     var L = E.lang, orig = E.orig;
     if (!slug) slug = "post-" + Date.now().toString(36);
     var taken = function (s) { return (S.posts || []).some(function (p) { return p.lang === L && p.d.slug === s && p !== orig; }); };
@@ -923,6 +990,7 @@
       d.title = title; d.slug = slug; d.date = $("#e-date").value || today(); d.description = desc;
       d.image = image; d.image_alt = $("#e-alt").value.trim(); d.body = htmlToMd(body); d.draft = !!asDraft;
       d.seo_title = $("#e-seo").value.trim(); if (!d.seo_title) delete d.seo_title;
+      d.keyword = $("#e-kw").value.trim(); if (!d.keyword) delete d.keyword;
       if (orig && !orig.d.draft && !asDraft) d.updated = today(); else delete d.updated;
       if (!d.image) delete d.image; if (!d.image_alt) delete d.image_alt;
       var path = "content/blog/" + L + "/" + slug + ".json", json = JSON.stringify(d, null, 2) + "\n";
