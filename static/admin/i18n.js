@@ -2,6 +2,8 @@
    Key = the English text exactly as it shows on screen. Value = the Arabic text.
    To change a word, change it here only. Missing keys simply stay in English. */
 window.DAR_AR = {
+  /* recovery */
+  "Recovery code": "كود الاستعادة",
   /* SEO check */
   "Date and status": "التاريخ والحالة",
   "SEO check": "فحص السيو",

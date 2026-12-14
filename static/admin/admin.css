@@ -209,7 +209,7 @@ main { min-width: 0; padding-bottom: 40px; }
 .tb button:hover { background: #fff; }
 .tb button.on { background: #fff; color: var(--p); box-shadow: 0 2px 8px -4px rgba(59,40,112,.35); }
 .tb .sep { width: 1px; background: var(--stroke2); margin: 6px 3px; }
-.rte { min-height: 380px; border: 1.5px solid var(--stroke2); border-radius: 0 0 16px 16px; padding: 18px 22px; background: #fff; outline: none; font-size: 16.5px; line-height: 1.9; color: var(--ink); }
+.rte { height: 460px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; resize: vertical; border: 1.5px solid var(--stroke2); border-radius: 0 0 16px 16px; padding: 18px 22px; background: #fff; outline: none; font-size: 16.5px; line-height: 1.9; color: var(--ink); }
 .rte:focus { border-color: var(--p); }
 .rte:empty::before { content: attr(data-ph); color: var(--dim); unicode-bidi: plaintext; display: block; }
 .rte h2 { font-size: 21px; margin: 18px 0 8px; color: var(--p-d); font-weight: 700; }
@@ -524,3 +524,10 @@ html[dir="rtl"] .colm { margin-left: 0; margin-right: 272px; }
 .ed-side .ed-actions { order: 9; }
 .ed-side .cover { max-width: 520px; max-height: 300px; }
 .ed-side .cover img { max-height: 300px; object-fit: cover; }
+
+/* second way in: recovery code */
+.alt-login { display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; color: var(--dim); font-size: 13px; }
+.alt-login::before, .alt-login::after { content: ""; flex: 1; height: 1px; background: var(--stroke2); }
+.g-card .btn.ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.rcode { font: 700 20px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1px; text-align: center; background: var(--soft); border: 1px dashed var(--stroke2); border-radius: 14px; padding: 14px; margin: 8px 0 16px; user-select: all; word-break: break-all; }
+@media (max-width: 860px) { .rte { height: 60vh; } }

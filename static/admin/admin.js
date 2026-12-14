@@ -384,6 +384,7 @@
       '<a href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + '<span>Open website</span></a>' +
       (isBoss() ? '<button data-act="umami">' + ic("bars") + "<span>" + (umamiOn() ? "Visitor counter" : "Connect visitor counter") + "</span></button>" : "") +
       '<button data-act="pass">' + ic("key") + '<span>Change my password</span></button>' +
+      (isBoss() ? '<button data-act="recovery">' + ic("lock") + '<span>Recovery code</span></button>' : "") +
       langBtn() +
       '<button data-act="out" class="red">' + ic("out") + '<span>Log out</span></button>';
     var d = new Date(), hour = d.getHours();
@@ -416,7 +417,7 @@
     $$("[data-act]").forEach(function (b) {
       b.onclick = function () {
         pop.hidden = true; pop2.hidden = true; var a = b.dataset.act;
-        if (a === "pass") changePassword(); else if (a === "umami") setupUmami(); else if (a === "lang") switchLang(LANG === "ar" ? "en" : "ar");
+        if (a === "pass") changePassword(); else if (a === "recovery") makeRecovery(); else if (a === "umami") setupUmami(); else if (a === "lang") switchLang(LANG === "ar" ? "en" : "ar");
         else confirmBox("Log out?", "You will need your username and password to log in again.", "Log out").then(function (ok) { if (ok) logout(); });
       };
     });
@@ -1162,6 +1163,82 @@
       });
   }
 
+  /* ---------- recovery code (second way in), manager only ----------
+     A random code that also unlocks the team key K, like a spare password. It is stored in auth.json only in
+     encrypted form (j.recovery[managerId]). Logging in with it asks for a new password right away. */
+  var RC_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  function newRecoveryCode() { var b = crypto.getRandomValues(new Uint8Array(20)), c = ""; for (var i = 0; i < 20; i++) c += RC_ABC[b[i] % 32]; return c.match(/.{5}/g).join("-"); }
+  function normCode(c) { return String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function makeRecovery() {
+    $("#menu-pop") && ($("#menu-pop").hidden = true);
+    confirmBox(tr("Make a recovery code?", "إنشاء كود استعادة؟"), tr("If you ever forget your username or password, this code lets you in and asks you for a new password. Making a new code cancels the old one.", "لو نسيت اسم المستخدم أو كلمة المرور، هذا الكود يدخلك للوحة ويطلب منك كلمة مرور جديدة. إنشاء كود جديد يلغي الكود القديم."), tr("Make the code", "أنشئ الكود")).then(function (ok) {
+      if (!ok) return;
+      var code = newRecoveryCode();
+      toast("Saving...", false, 0);
+      getFile(AUTH_FILE).then(function (f) {
+        var j = JSON.parse(f.text);
+        return wrapKey(b64Bytes(S.vault.k), normCode(code)).then(function (e) { j.recovery = j.recovery || {}; j.recovery[me().id] = e; return writeAuth(j, "New recovery code", f.sha); });
+      }).then(function () {
+        toast(tr("Saved ✓", "تم الحفظ ✓"));
+        modal('<h1>' + tr("Your recovery code", "كود الاستعادة") + '</h1><p class="muted">' + tr("Save it somewhere safe (a screenshot or a note on your phone). It is shown only once. It works on all devices in 1 to 2 minutes.", "احفظه في مكان آمن (لقطة شاشة أو ملاحظة على الهاتف). يظهر مرة واحدة فقط، ويعمل على كل الأجهزة خلال دقيقة أو دقيقتين.") + '</p>' +
+          '<p class="rcode" dir="ltr" translate="no">' + code + '</p><div class="row"><button class="btn" id="r-copy">' + tr("Copy", "نسخ") + '</button><button class="btn pri" id="r-ok">' + tr("I saved it", "حفظته") + '</button></div>',
+          function (box, close) {
+            $("#r-ok", box).onclick = close;
+            $("#r-copy", box).onclick = function () { try { navigator.clipboard.writeText(code).then(function () { toast(tr("Copied ✓", "تم النسخ ✓")); }); } catch (e) {} };
+          });
+      }).catch(function () { toast("Something went wrong. Please try again.", true); });
+    });
+  }
+  function recoveryLogin(box) {
+    var card = $(".g-card");
+    card.outerHTML = '<form class="g-card" id="g-rec"><span class="logo-chip big"><img src="../assets/img/logo-icon.png" alt=""></span><h1>' + tr("Log in with recovery code", "الدخول بكود الاستعادة") + '</h1>' +
+      '<p>' + tr("Type the recovery code the manager saved. Then choose a new password.", "اكتب كود الاستعادة الذي حفظه المدير، ثم اختر كلمة مرور جديدة.") + '</p>' +
+      '<label class="fld"><span>' + tr("Recovery code", "كود الاستعادة") + '</span><input class="inp ltr" id="r-code" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" required></label>' +
+      '<div class="err" id="r-err"></div><button class="btn pri" type="submit">' + tr("Continue", "متابعة") + '</button>' +
+      '<p class="muted forgot"><a href="#" id="r-back">' + tr("Back to username and password", "الرجوع لاسم المستخدم وكلمة المرور") + '</a></p></form>';
+    $("#r-back").onclick = function (e) { e.preventDefault(); viewLogin(box); };
+    $("#g-rec").onsubmit = function (e) {
+      e.preventDefault();
+      var code = normCode($("#r-code").value), b = $("button[type=submit]", this), err = $("#r-err");
+      var ids = Object.keys(box.recovery || {});
+      if (code.length < 16 || !ids.length) { err.textContent = tr("This code doesn’t work.", "هذا الكود غير صحيح."); return; }
+      b.disabled = true; err.textContent = tr("Checking...", "جارٍ التحقق...");
+      (function tryAt(i) {
+        if (i >= ids.length) { err.textContent = tr("This code doesn’t work.", "هذا الكود غير صحيح."); b.disabled = false; return; }
+        unwrapKey(box.recovery[ids[i]], code).then(function (raw) {
+          return openData(raw, box.box).then(function (data) {
+            var m = (data.users || []).filter(function (x) { return x.id === ids[i]; })[0];
+            if (!m) throw 0;
+            err.textContent = "";
+            newPassAfterRecovery(box, raw, data, m);
+          });
+        }, function () { tryAt(i + 1); }).catch(function () { err.textContent = tr("This code doesn’t work.", "هذا الكود غير صحيح."); b.disabled = false; });
+      })(0);
+    };
+  }
+  function newPassAfterRecovery(box, raw, data, m) {
+    var card = $(".g-card");
+    card.outerHTML = '<form class="g-card" id="g-np"><span class="logo-chip big"><img src="../assets/img/logo-icon.png" alt=""></span><h1>' + tr("Choose a new password", "اختر كلمة مرور جديدة") + '</h1>' +
+      '<p>' + tr("Your username is ", "اسم المستخدم الخاص بك: ") + '<b dir="ltr">' + esc(m.u) + '</b></p>' +
+      '<label class="fld"><span>New password (at least 10 characters)</span><input class="inp ltr" id="n-1" type="password" autocomplete="new-password" minlength="10" required></label>' +
+      '<label class="fld"><span>Type the new password again</span><input class="inp ltr" id="n-2" type="password" autocomplete="new-password" minlength="10" required></label>' +
+      '<div class="err" id="n-err"></div><button class="btn pri" type="submit">Save and log in</button></form>';
+    $("#g-np").onsubmit = function (e) {
+      e.preventDefault();
+      var a = $("#n-1").value, c = $("#n-2").value, b = $("button[type=submit]", this), err = $("#n-err");
+      if (a.length < 10) { err.textContent = "The password needs at least 10 characters."; return; }
+      if (a !== c) { err.textContent = "The two passwords don’t match."; return; }
+      b.disabled = true; err.textContent = "Saving...";
+      var v = { token: data.token, umami: data.umami || "", k: bytesB64(raw), me: m };
+      S.vault = v;
+      getFile(AUTH_FILE).then(function (f) {
+        var j = JSON.parse(f.text);
+        return wrapKey(raw, a).then(function (e2) { j.logins[m.id] = e2; return writeAuth(j, "Reset password with recovery code", f.sha); });
+      }).then(function () { saveSession(v); route(true); toast(tr("Done ✓ Log in with your new password from now on.", "تم ✓ استخدم كلمة المرور الجديدة من الآن."), false, 6000); })
+        .catch(function () { S.vault = null; b.disabled = false; err.textContent = tr("Couldn’t save. The website key may have stopped working. Check your internet and try again.", "تعذّر الحفظ. ربما توقف مفتاح الموقع عن العمل. تحقق من الإنترنت وحاول مرة أخرى."); });
+    };
+  }
+
   /* ---------- website connection (GitHub key), manager only ---------- */
   function updateToken(why) {
     modal('<h1>Update GitHub key</h1><p class="muted">' + esc(why || "The dashboard saves your work on GitHub with this key. Paste a new key if the old one stopped working or after someone leaves the team.") + "</p>" +
@@ -1273,7 +1350,7 @@
             toast("Saving...", false, 0);
             teamChange(function (t2) {
               t2.data.users = (t2.data.users || []).filter(function (x) { return x.id !== u.id; });
-              delete t2.j.logins[u.id];
+              delete t2.j.logins[u.id]; if (t2.j.recovery) delete t2.j.recovery[u.id];
             }, "Remove a team member").then(function () { toast("Removed ✓"); viewUsers(); })
               .catch(function () { toast("Couldn’t save. Check your internet and try again.", true, 6000); });
           });
@@ -1370,7 +1447,8 @@
           '<label class="fld"><span>Username</span><input class="inp ltr" id="g-user" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required' + (mode === "old" ? ' placeholder="admin"' : "") + "></label>" +
           '<label class="fld"><span>Password</span><input class="inp ltr" id="g-pass" type="password" autocomplete="current-password" required></label>' +
           '<div class="err" id="g-err">' + esc(msg || "") + '</div><button class="btn pri" type="submit">Log in</button>' +
-          '<p class="muted forgot">Forgot your password? Ask the manager to set a new one for you.</p></form>'
+          '<p class="muted forgot">Forgot your password? Ask the manager to set a new one for you.</p>' +
+          (mode === "team" ? '<div class="alt-login"><span>' + tr("or", "أو") + '</span></div><button type="button" class="btn ghost" id="g-rc">' + ic("lock") + '<span>' + tr("Log in with recovery code", "الدخول بكود الاستعادة") + '</span></button>' : "") + '</form>'
         : '<form class="g-card" id="g-setup">' + logo + "<h1>First-time setup</h1><p>Paste your GitHub key and make the manager account.</p>" +
           '<label class="fld"><span>GitHub key (token)</span><input class="inp ltr" id="s-token" type="password" autocomplete="off" required></label>' +
           '<label class="fld"><span>Your name</span><input class="inp" id="s-name" maxlength="60" required></label>' +
@@ -1397,6 +1475,7 @@
       };
       return;
     }
+    if ($("#g-rc")) $("#g-rc").onclick = function () { recoveryLogin(box); };
     $("#g-login").onsubmit = function (e) {
       e.preventDefault();
       var user = $("#g-user").value.trim().toLowerCase(), pass = $("#g-pass").value, b = $("button[type=submit]", this), err = $("#g-err");
