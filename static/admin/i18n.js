@@ -4,6 +4,14 @@
 window.DAR_AR = {
   /* recovery */
   "Recovery code": "كود الاستعادة",
+  "Account settings": "إعدادات الحساب",
+  "Your photo and name as the team sees them.": "صورتك واسمك كما يراهما فريق العمل.",
+  "My profile": "ملفي الشخصي",
+  "Login and access": "الدخول والصلاحيات",
+  "What you can do": "الصلاحيات",
+  "Manage team": "إدارة الفريق",
+  "Only a manager can change your username, password, role or what you can see. Ask your manager if something needs to change.": "المدير فقط يستطيع تغيير اسم المستخدم وكلمة المرور والدور والصلاحيات. اطلب من المدير إذا احتجت أي تغيير.",
+  "Please type your name.": "من فضلك اكتب اسمك.",
   "Change photo": "تغيير الصورة",
   "View photo": "عرض الصورة",
   "Add a photo": "إضافة صورة",

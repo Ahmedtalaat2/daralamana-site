@@ -615,3 +615,16 @@ html[dir="rtl"] .acct-out svg.i { transform: scaleX(-1); }
 .acct2 .ph-acts { flex-direction: column; gap: 0; padding: 0 0 6px; }
 .acct2 .menu-pop .ph-acts button { justify-content: flex-start; background: none; font-size: inherit; padding: 11px 14px; border-radius: 14px; }
 .acct2 .menu-pop .ph-acts button:hover { background: var(--soft); }
+
+/* one account card (social-app style) */
+.acc-pop { min-width: 260px; }
+.acc-pop .who2 { border-bottom: 1px solid var(--stroke); margin-bottom: 6px; padding-bottom: 14px; }
+.acc-pop .who2 small { display: block; }
+.acc-grid { align-items: start; }
+.acc-grid .card h2 { margin-bottom: 14px; }
+dl.ro { display: grid; grid-template-columns: max-content 1fr; gap: 12px 18px; margin: 0 0 16px; font-size: 14.5px; }
+dl.ro dt { color: var(--muted); }
+dl.ro dd { margin: 0; font-weight: 600; min-width: 0; }
+.row.wrap { flex-wrap: wrap; }
+.note-lock { display: flex; gap: 10px; align-items: flex-start; background: var(--soft); border-radius: 14px; padding: 12px 14px; color: var(--muted); font-size: 13.5px; margin: 0; }
+.note-lock svg { flex: none; width: 14px; height: 14px; margin-top: 3px; }
