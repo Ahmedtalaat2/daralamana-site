@@ -51,7 +51,9 @@ svg.i { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor;
 .g-card .btn { width: 100%; margin-top: 4px; }
 .g-card .btn + .btn { margin-top: 10px; }
 .dev-sig { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 10px; font-size: 13px; color: var(--muted); white-space: nowrap; }
-.dev-sig a { color: var(--teal); font-weight: 600; text-decoration: none; direction: ltr; }
+.dev-sig { align-items: center; }
+.dev-sig a.dev-wa { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #25D366; color: #fff; text-decoration: none; }
+.dev-sig a.dev-wa:hover { filter: brightness(.92); }
 .logo-chip { display: inline-flex; width: 44px; height: 44px; border-radius: 14px; align-items: center; justify-content: center; background: #fff; border: 1px solid var(--stroke); box-shadow: 0 6px 16px -10px var(--glow); flex: none; }
 .logo-chip img { width: 34px; height: 34px; object-fit: contain; }
 .logo-chip.big { width: 68px; height: 68px; border-radius: 20px; }
@@ -641,3 +643,4 @@ dl.ro dd { margin: 0; font-weight: 600; min-width: 0; }
 .crop-ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); }
 .vis-card { padding-bottom: 12px; }
 .vis-frame { width: 100%; height: calc(100vh - 190px); min-height: 520px; border: 0; border-radius: 16px; background: #fff; display: block; }
+@media (max-height: 860px) { .login { flex-direction: column; padding-bottom: 16px; } .dev-sig { position: static; margin: 20px 0 8px; } }
