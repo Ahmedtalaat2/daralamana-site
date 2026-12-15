@@ -21,6 +21,6 @@ window.SITE_CONFIG = {
   // أكواد التأكيد (القيمة بس من content="...") — بتتكتب جوه الصفحة وقت البناء
   GOOGLE_SITE_VERIFICATION: "7f3olbw0t2NddwXtXSnWz-9JVDWum-1lIX9qwa6f7i4",
   BING_SITE_VERIFICATION: "",
-  FACEBOOK_DOMAIN_VERIFICATION: ""
+  FACEBOOK_DOMAIN_VERIFICATION: "yj3v2slhw41h2a2a0lvgujw91zvgbr"
   // كل الخانات دي بتتعدل من لوحة التحكم ← Settings
 };
