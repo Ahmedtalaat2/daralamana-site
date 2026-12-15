@@ -10,8 +10,9 @@ window.SITE_CONFIG = {
   BLOGGER_URL: "",       // مثال: "https://daralamana.blogspot.com"
   // أدوات القياس
   GA4_ID: "G-ZRM9L716HC",            // Google Analytics 4   مثال: "G-XXXXXXXXXX"
-  UMAMI_WEBSITE_ID: "18c754a9-4776-4395-b824-22ec659d7314",  // عداد الزوار (Umami) — بيتظبط من لوحة التحكم
-  UMAMI_SHARE_URL: "https://cloud.umami.is/analytics/eu/share/F5fgaqCcMolNsLfj",  // لينك مشاركة إحصائيات Umami (بيظهر في الأدمن)
+  UMAMI_WEBSITE_ID: "507629a0-5a6f-4b1d-8a69-0ff4bd5ef730",  // عداد الزوار (Umami) — بيتظبط من لوحة التحكم
+  UMAMI_HOST: "https://umami-82syd1fdyu0swhprrlawx2vp.76.13.177.16.sslip.io",  // سيرفر Umami بتاعنا على Coolify
+  UMAMI_SHARE_URL: "",  // لينك مشاركة إحصائيات Umami (بيظهر في الأدمن)
   GOOGLE_ADS_ID: "",     // Google Ads           مثال: "AW-XXXXXXXXX"
   GOOGLE_ADS_LEAD_LABEL: "",     // تحويل "طلب من الفورم"
   GOOGLE_ADS_CONTACT_LABEL: "",  // تحويل "ضغطة واتساب أو اتصال"
