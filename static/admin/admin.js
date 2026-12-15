@@ -350,6 +350,7 @@
 
   /* ---------- visitors (Umami) ---------- */
   function umamiId() { return (window.SITE_CONFIG && window.SITE_CONFIG.UMAMI_WEBSITE_ID) || ""; }
+  function umamiShare() { var x = (window.SITE_CONFIG && window.SITE_CONFIG.UMAMI_SHARE_URL) || ""; return /^https:\/\/cloud\.umami\.is\/[\w\/-]+$/.test(x) ? x : ""; }
   function umamiOn() { return !!(umamiId() && S.vault && S.vault.umami); }
   function um(path, q) {
     var qs = Object.keys(q || {}).map(function (k) { return k + "=" + encodeURIComponent(q[k]); }).join("&");
@@ -463,6 +464,12 @@
       '<div class="row"><button class="btn pri" id="pv-ch">' + ic("image") + '<span>Change photo</span></button><button class="btn ghost" id="pv-no">Close</button></div>',
       function (box, close) { $("#pv-no", box).onclick = close; $("#pv-ch", box).onclick = function () { close(); location.hash = "#/account"; }; });
   }
+  function viewVisitors() {
+    var url = umamiShare();
+    if (!url) { location.replace("#/"); return; }
+    shell("visitors", '<div class="card vis-card"><div class="card-h"><h2>' + ic("chart") + tr("Visitor stats", "إحصائيات الزوار") + '</h2><a class="btn sm" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic("arrow") + tr("Open full screen", "افتح في صفحة كاملة") + "</a></div>" +
+      '<iframe class="vis-frame" src="' + esc(url) + '" title="Visitor stats" loading="lazy" referrerpolicy="no-referrer"></iframe></div>');
+  }
   function viewAccount() {
     shell("account", loadingHtml());
     var m = me() || {}, boss = isBoss(), photo = m.photo || "";
@@ -570,9 +577,9 @@
     loadPosts().then(function (posts) {
       var live = posts.filter(function (p) { return !p.d.draft; }), drafts = posts.length - live.length;
       var ar = live.filter(function (p) { return p.lang === "ar"; }).length, en = live.length - ar;
-      var u = umamiOn();
-      var stat = function (cls, icon, k, id, tag) { return '<div class="card stat ' + cls + '"><div class="k">' + ic(icon) + "<span>" + k + '</span><span class="pt">' + tag + '</span></div><div class="v" id="' + id + '">' + (u ? "…" : "—") + '</div><div class="s" id="' + id + '-s">' + (u ? "" : "Not connected yet") + "</div></div>"; };
-      var waiting = function (id) { return '<div id="' + id + '">' + (u ? loadingHtml("") : '<p class="muted" style="margin:0">Connect the visitor counter to see this.</p>') + "</div>"; };
+      var u = umamiOn(), sh = !u && umamiShare();
+      var stat = function (cls, icon, k, id, tag) { return '<div class="card stat ' + cls + '"><div class="k">' + ic(icon) + "<span>" + k + '</span><span class="pt">' + tag + '</span></div><div class="v" id="' + id + '">' + (u ? "…" : "—") + '</div><div class="s" id="' + id + '-s">' + (u ? "" : sh ? '<a href="#/visitors">' + tr("See visitor stats", "شوف الإحصائيات") + "</a>" : "Not connected yet") + "</div></div>"; };
+      var waiting = function (id) { return '<div id="' + id + '">' + (u ? loadingHtml("") : '<p class="muted" style="margin:0">' + (sh ? '<a href="#/visitors">' + tr("Open visitor stats", "افتح إحصائيات الزوار") + "</a>" : "Connect the visitor counter to see this.") + "</p>") + "</div>"; };
       var tiles = posts.slice(0, 2).map(function (p) {
         return '<a class="tile" href="' + (canEdit(p) ? "#/edit/" + p.lang + "/" + encodeURIComponent(p.d.slug) + '"' : esc(postUrl(p)) + '" target="_blank" rel="noopener"') + '><img src="' + esc(siteUrl(p.d.image || "/assets/img/vitals.webp")) + '" alt="" loading="lazy">' +
           '<b translate="no" dir="' + (p.lang === "en" ? "ltr" : "rtl") + '">' + esc(p.d.title) + '</b><small>' + (p.d.draft ? '<span class="tag draft">Draft</span>' : '<span class="tag live">Live</span>') + esc(fmtDate(p.d.date)) + "</small></a>";
@@ -584,7 +591,9 @@
         stat("", "eye", "Page views", "st-month", "30 days") +
         '<div class="card stat"><div class="k">' + ic("article") + '<span>Published articles</span><span class="pt">Live</span></div><div class="v">' + live.length + '</div><div class="s">' + tr("Arabic ", "عربي ") + ar + tr(" · English ", " · إنجليزي ") + en + (drafts ? " · " + drafts + tr(" draft" + (drafts > 1 ? "s" : ""), " مسودة") : "") + "</div></div></div>" +
         '<div class="grid g3 sec">' +
-        '<div class="card glow"><div class="cta-ic">' + ic(!u && isBoss() ? "chart" : "plus") + "</div>" + (!u && isBoss()
+        '<div class="card glow"><div class="cta-ic">' + ic(sh || (!u && isBoss()) ? "chart" : "plus") + "</div>" + (sh
+          ? '<h2>See who visits your website</h2><p>' + tr("Visitors, pages, countries and devices, all in one page.", "الزوار والصفحات والدول والأجهزة في صفحة واحدة.") + '</p><a class="btn pri" href="#/visitors">' + ic("chart") + "<span>" + tr("Open visitor stats", "افتح إحصائيات الزوار") + "</span></a>"
+          : !u && isBoss()
           ? '<h2>See who visits your website</h2><p>Connect the free visitor counter once. Then all your numbers show up right here.</p><button class="btn pri" id="go-umami">' + ic("chart") + "<span>Connect visitor counter</span></button>"
           : can("write") ? '<h2>Share something helpful</h2><p>New articles help families find you on Google. Write one in a few minutes.</p><a class="btn pri" href="#/new">' + ic("plus") + "<span>Write a new article</span></a>"
           : '<h2>Welcome to the dashboard</h2><p>Here you can follow the website visitors and the latest articles.</p><a class="btn pri" href="' + SITE + '" target="_blank" rel="noopener">' + ic("globe") + "<span>Open website</span></a>") + "</div>" +
@@ -1684,6 +1693,7 @@
     else if (h === "settings") viewSettings();
     else if (h === "users") viewUsers();
     else if (h === "account") viewAccount();
+    else if (h === "visitors" && can("dash")) viewVisitors();
     else viewDash();
   }
   window.addEventListener("hashchange", function () {

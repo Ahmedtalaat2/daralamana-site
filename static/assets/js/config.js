@@ -11,6 +11,7 @@ window.SITE_CONFIG = {
   // أدوات القياس
   GA4_ID: "G-ZRM9L716HC",            // Google Analytics 4   مثال: "G-XXXXXXXXXX"
   UMAMI_WEBSITE_ID: "18c754a9-4776-4395-b824-22ec659d7314",  // عداد الزوار (Umami) — بيتظبط من لوحة التحكم
+  UMAMI_SHARE_URL: "https://cloud.umami.is/analytics/eu/share/F5fgaqCcMolNsLfj",  // لينك مشاركة إحصائيات Umami (بيظهر في الأدمن)
   GOOGLE_ADS_ID: "",     // Google Ads           مثال: "AW-XXXXXXXXX"
   GOOGLE_ADS_LEAD_LABEL: "",     // تحويل "طلب من الفورم"
   GOOGLE_ADS_CONTACT_LABEL: "",  // تحويل "ضغطة واتساب أو اتصال"
