@@ -352,9 +352,13 @@
   function umamiId() { return (window.SITE_CONFIG && window.SITE_CONFIG.UMAMI_WEBSITE_ID) || ""; }
   function umamiShare() { var x = (window.SITE_CONFIG && window.SITE_CONFIG.UMAMI_SHARE_URL) || ""; return /^https:\/\/cloud\.umami\.is\/[\w\/-]+$/.test(x) ? x : ""; }
   function umamiOn() { return !!(umamiId() && S.vault && S.vault.umami); }
+  // our own Umami server (Coolify): log in once, keep only the sign-in token (never the password)
+  function umamiHost() { var x = (window.SITE_CONFIG && window.SITE_CONFIG.UMAMI_HOST) || ""; return /^https:\/\/[a-z0-9.-]+$/i.test(x) ? x.replace(/\/$/, "") : ""; }
+  function umApi() { return umamiHost() ? umamiHost() + "/api" : UMAMI_API; }
+  function umHeaders(key) { return umamiHost() ? { Authorization: "Bearer " + key, Accept: "application/json" } : { "x-umami-api-key": key, Accept: "application/json" }; }
   function um(path, q) {
     var qs = Object.keys(q || {}).map(function (k) { return k + "=" + encodeURIComponent(q[k]); }).join("&");
-    return fetch(UMAMI_API + "/websites/" + umamiId() + path + (qs ? "?" + qs : ""), { headers: { "x-umami-api-key": S.vault.umami, Accept: "application/json" } })
+    return fetch(umApi() + "/websites/" + umamiId() + path + (qs ? "?" + qs : ""), { headers: umHeaders(S.vault.umami) })
       .then(function (r) { if (!r.ok) throw new Error("umami " + r.status); return r.json(); });
   }
   function val(x) { return x && typeof x === "object" ? +x.value || 0 : +x || 0; }
@@ -1408,9 +1412,45 @@
   }
 
   /* ---------- visitor counter (Umami), manager only ---------- */
+  function setupUmamiOwn() {
+    var host = umamiHost();
+    modal('<h1>Connect visitor counter</h1><p class="muted">' + tr("Log in once with your Umami account. We keep only a sign-in key, locked with your team password. Your Umami password is not saved.", "سجّل دخول مرة واحدة بحساب Umami. بنحفظ مفتاح دخول بس، مقفول بباسورد الفريق. باسورد Umami مش بيتحفظ.") + "</p>" +
+      '<p class="muted" translate="no" style="font-size:13px"><a href="' + esc(host) + '" target="_blank" rel="noopener">' + esc(host.replace(/^https:\/\//, "")) + "</a></p>" +
+      '<label class="fld"><span>Website ID</span><input class="inp ltr" id="u-id" dir="ltr" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" value="' + esc(umamiId()) + '"></label>' +
+      '<label class="fld"><span>' + tr("Umami username", "اسم المستخدم في Umami") + '</span><input class="inp ltr" id="u-user" dir="ltr" autocomplete="off"></label>' +
+      '<label class="fld"><span>' + tr("Umami password", "باسورد Umami") + '</span><input class="inp ltr" id="u-pass" dir="ltr" type="password" autocomplete="off"></label>' +
+      '<div class="err" id="u-err"></div><div class="row"><button class="btn pri" id="u-ok">Save</button><button class="btn ghost" id="u-no">Cancel</button></div>',
+      function (box, close) {
+        $("#u-no", box).onclick = close;
+        $("#u-ok", box).onclick = function () {
+          var id = $("#u-id", box).value.trim(), user = $("#u-user", box).value.trim(), pass = $("#u-pass", box).value, err = $("#u-err", box), btn = this, key;
+          if (!/^[0-9a-f-]{36}$/i.test(id)) { err.textContent = "This Website ID doesn’t look right. Copy it exactly from Umami."; return; }
+          if (!user || !pass) { err.textContent = tr("Please type your Umami username and password.", "اكتب اسم المستخدم والباسورد بتوع Umami."); return; }
+          btn.disabled = true; err.textContent = "Checking...";
+          fetch(host + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ username: user, password: pass }) })
+            .catch(function () { throw { msg: "Can’t reach Umami. Check your internet and try again." }; })
+            .then(function (r) { if (!r.ok) throw { msg: r.status === 401 || r.status === 403 ? tr("Wrong Umami username or password.", "اسم المستخدم أو الباسورد غلط.") : tr("Umami returned an error (", "Umami رجّع خطأ (") + r.status + ")." }; return r.json(); })
+            .then(function (j) { key = j && j.token; if (!key) throw { msg: "Umami didn’t send a sign-in key." };
+              return fetch(host + "/api/websites/" + id + "/stats?startAt=" + dayStart(0) + "&endAt=" + Date.now(), { headers: umHeaders(key) }); })
+            .then(function (r) { if (!r.ok) throw { msg: r.status === 404 ? "This Website ID was not found." : tr("This account can’t see this website.", "الحساب ده مش شايف الموقع ده.") }; })
+            .then(function () {
+              err.textContent = "Saving...";
+              return loadTeam().then(function (t) { t.data.umami = key; return saveTeam(t, "Connect visitor counter"); })
+                .then(function () { S.vault.umami = key; saveSession(S.vault); return getFile(CFG_FILE); }).then(function (f) {
+                  var t = f.text.replace(/UMAMI_WEBSITE_ID:\s*"[^"]*"/, 'UMAMI_WEBSITE_ID: "' + id + '"');
+                  return t === f.text ? null : putFile(CFG_FILE, textB64(t), "Connect visitor counter", f.sha);
+                });
+            })
+            .then(function () { window.SITE_CONFIG.UMAMI_WEBSITE_ID = id; close(); toast("Visitor counter connected ✓", false, 4000); route(true); })
+            .catch(function (e) { btn.disabled = false; err.textContent = (e && e.msg) || "Something went wrong. Please try again."; });
+        };
+      });
+  }
+
   function setupUmami() {
     $("#menu-pop") && ($("#menu-pop").hidden = true);
     if (!isBoss()) return;
+    if (umamiHost()) return setupUmamiOwn();
     modal('<h1>Connect visitor counter</h1><p class="muted">' + tr("We use Umami (free). You only do this once:", "نستخدم Umami (مجاني). تعملها مرة واحدة بس:") + "</p>" +
       '<ol translate="no" style="margin:0 0 16px;padding-inline-start:20px;font-size:14px;line-height:1.9">' +
       tr('<li>Go to <a href="https://cloud.umami.is/signup" target="_blank" rel="noopener">cloud.umami.is</a> and make a free account.</li>' +

@@ -19,7 +19,7 @@
 
   // عداد الزوار (Umami) — الأرقام بتظهر في لوحة التحكم
   if (UMAMI) {
-    var u = d.createElement("script"); u.defer = true; u.src = "https://cloud.umami.is/script.js";
+    var u = d.createElement("script"); u.defer = true; u.src = (ok(c.UMAMI_HOST, /^https:\/\/[a-z0-9.-]+$/i) ? c.UMAMI_HOST.trim() : "https://cloud.umami.is") + "/script.js";
     u.setAttribute("data-website-id", UMAMI); d.head.appendChild(u);
   }
   // Google Tag Manager (اختياري)
