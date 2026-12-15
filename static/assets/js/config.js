@@ -9,7 +9,7 @@ window.SITE_CONFIG = {
   // المدونة: لو حطيت رابط Blogger، آخر ٣ مقالات تظهر في الرئيسية تلقائياً
   BLOGGER_URL: "",       // مثال: "https://daralamana.blogspot.com"
   // أدوات القياس
-  GA4_ID: "",            // Google Analytics 4   مثال: "G-XXXXXXXXXX"
+  GA4_ID: "G-ZRM9L716HC",            // Google Analytics 4   مثال: "G-XXXXXXXXXX"
   UMAMI_WEBSITE_ID: "",  // عداد الزوار (Umami) — بيتظبط من لوحة التحكم
   GOOGLE_ADS_ID: "",     // Google Ads           مثال: "AW-XXXXXXXXX"
   GOOGLE_ADS_LEAD_LABEL: "",     // تحويل "طلب من الفورم"
