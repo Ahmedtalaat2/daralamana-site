@@ -10,7 +10,7 @@ window.SITE_CONFIG = {
   BLOGGER_URL: "",       // مثال: "https://daralamana.blogspot.com"
   // أدوات القياس
   GA4_ID: "G-ZRM9L716HC",            // Google Analytics 4   مثال: "G-XXXXXXXXXX"
-  UMAMI_WEBSITE_ID: "",  // عداد الزوار (Umami) — بيتظبط من لوحة التحكم
+  UMAMI_WEBSITE_ID: "18c754a9-4776-4395-b824-22ec659d7314",  // عداد الزوار (Umami) — بيتظبط من لوحة التحكم
   GOOGLE_ADS_ID: "",     // Google Ads           مثال: "AW-XXXXXXXXX"
   GOOGLE_ADS_LEAD_LABEL: "",     // تحويل "طلب من الفورم"
   GOOGLE_ADS_CONTACT_LABEL: "",  // تحويل "ضغطة واتساب أو اتصال"
