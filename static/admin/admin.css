@@ -639,3 +639,5 @@ dl.ro dd { margin: 0; font-weight: 600; min-width: 0; }
 .crop-zoom .rb { width: 34px; height: 34px; font-size: 18px; font-weight: 700; flex: none; }
 .crop-ring { box-shadow: none; border: 0; border-radius: 0; background: radial-gradient(circle closest-side, transparent calc(100% - 1px), rgba(20,12,40,.55) 100%); }
 .crop-ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); }
+.vis-card { padding-bottom: 12px; }
+.vis-frame { width: 100%; height: calc(100vh - 190px); min-height: 520px; border: 0; border-radius: 16px; background: #fff; display: block; }
