@@ -102,7 +102,7 @@
       if (!hook || !window.fetch) { finish(false); return; }
       var ctrl = window.AbortController ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
-      fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: ctrl ? ctrl.signal : undefined })
+      fetch(hook, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data), signal: ctrl ? ctrl.signal : undefined })
         .then(function (r) { clearTimeout(timer); finish(r.ok); })
         .catch(function () { clearTimeout(timer); finish(false); });
     });
@@ -194,7 +194,7 @@
     if (!hook || !window.fetch) { finish(false); return; }
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
-    fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: ctrl ? ctrl.signal : undefined })
+    fetch(hook, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data), signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) { clearTimeout(timer); finish(r.ok); })
       .catch(function () { clearTimeout(timer); finish(false); });
   });
